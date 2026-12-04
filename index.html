@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D 列印耗材庫存管理系統（Google 試算表雲端同步版）</title>
+    <title>3D 列印耗材庫存管理系統（進階捲數與雲端同步版）</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter & Noto Sans TC -->
@@ -51,7 +51,7 @@
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16 gap-2 sm:gap-4">
-                <!-- 左側：Logo、標題與連線狀態徽章 -->
+                <!-- 左側：Logo、標題與連線狀態 -->
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
                         <i data-lucide="layers" class="w-5 h-5"></i>
@@ -67,26 +67,16 @@
 
                 <!-- 右側：快速操作按鈕 -->
                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <!-- 手動同步重新整理 (僅連線時顯示) -->
-                    <button id="btn-manual-sync" type="button" title="手動同步重新整理" class="hidden inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-sm font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl hover:bg-emerald-100 transition-colors">
+                    <button id="btn-manual-sync" type="button" title="立即重新同步" class="hidden inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-sm font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl hover:bg-emerald-100 transition-colors">
                         <i id="icon-manual-sync" data-lucide="refresh-cw" class="w-4 h-4"></i>
                         <span class="hidden md:inline">同步</span>
                     </button>
 
-                    <!-- 雲端設定 -->
                     <button id="btn-open-cloud" type="button" title="雲端設定" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors">
                         <i data-lucide="cloud" class="w-4 h-4 text-indigo-600"></i>
                         <span class="hidden md:inline">雲端設定</span>
                     </button>
 
-                    <!-- 待補貨清單 -->
-                    <button id="btn-open-restock" type="button" title="待補貨清單" class="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors">
-                        <i data-lucide="shopping-cart" class="w-4 h-4 text-amber-600"></i>
-                        <span class="hidden lg:inline">待補貨清單</span>
-                        <span id="nav-restock-badge" class="hidden -top-1.5 -right-1.5 absolute min-w-[20px] h-5 px-1 flex items-center justify-center text-[11px] font-bold text-white bg-rose-500 rounded-full shadow-sm">0</span>
-                    </button>
-
-                    <!-- 新增耗材 -->
                     <button id="btn-open-add" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 rounded-xl shadow-sm transition-colors">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                         <span class="hidden sm:inline">新增耗材</span>
@@ -115,7 +105,7 @@
                     只看低庫存
                 </button>
                 <button id="btn-banner-restock" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-xl transition-colors">
-                    <span>查看待補貨清單</span>
+                    <span>前往待補貨清單</span>
                     <i data-lucide="arrow-right" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -123,19 +113,35 @@
 
         <!-- 儀表板統計卡片 (4張) -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <!-- 1. 全新未拆總捲數 -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs sm:text-sm font-medium text-slate-500">總線軸數</span>
-                    <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <span class="text-xs sm:text-sm font-medium text-slate-500">全新未拆總捲數</span>
+                    <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="package-check" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-baseline gap-1.5">
+                    <span id="kpi-unopened-spools" class="text-2xl sm:text-3xl font-bold text-slate-900">0</span>
+                    <span class="text-xs text-slate-500">捲</span>
+                </div>
+            </div>
+
+            <!-- 2. 已拆用總捲數 -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-medium text-slate-500">已拆用總捲數</span>
+                    <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
                         <i data-lucide="disc" class="w-4 h-4"></i>
                     </div>
                 </div>
                 <div class="mt-3 flex items-baseline gap-1.5">
-                    <span id="kpi-total-spools" class="text-2xl sm:text-3xl font-bold text-slate-900">0</span>
-                    <span class="text-xs text-slate-500">捲 / 瓶</span>
+                    <span id="kpi-opened-spools" class="text-2xl sm:text-3xl font-bold text-slate-900">0</span>
+                    <span class="text-xs text-slate-500">捲</span>
                 </div>
             </div>
 
+            <!-- 3. 總剩餘重量 -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
                 <div class="flex items-center justify-between">
                     <span class="text-xs sm:text-sm font-medium text-slate-500">總剩餘重量</span>
@@ -144,35 +150,25 @@
                     </div>
                 </div>
                 <div class="mt-3 flex items-baseline gap-1.5">
-                    <span id="kpi-total-weight" class="text-2xl sm:text-3xl font-bold text-slate-900">0</span>
-                    <span id="kpi-total-weight-unit" class="text-xs text-slate-500">g</span>
+                    <span id="kpi-total-kg" class="text-2xl sm:text-3xl font-bold text-slate-900">0.00</span>
+                    <span class="text-xs text-slate-500">kg</span>
                 </div>
+                <div id="kpi-total-g" class="text-[11px] text-slate-400 mt-0.5">0 g</div>
             </div>
 
+            <!-- 4. 低庫存 / 已用完警示數 -->
             <div class="bg-white rounded-2xl border border-amber-200 p-4 sm:p-5 shadow-sm bg-gradient-to-br from-white to-amber-50/40">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs sm:text-sm font-medium text-amber-800">低庫存警示數</span>
+                    <span class="text-xs sm:text-sm font-medium text-amber-800">低庫存 / 已用完</span>
                     <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center">
                         <i data-lucide="alert-circle" class="w-4 h-4"></i>
                     </div>
                 </div>
                 <div class="mt-3 flex items-baseline gap-1.5">
-                    <span id="kpi-low-stock" class="text-2xl sm:text-3xl font-bold text-amber-600">0</span>
-                    <span class="text-xs text-amber-700/80">捲偏低</span>
+                    <span id="kpi-alert-count" class="text-2xl sm:text-3xl font-bold text-amber-600">0</span>
+                    <span class="text-xs text-amber-700/80">項需注意</span>
                 </div>
-            </div>
-
-            <div class="bg-white rounded-2xl border border-rose-200 p-4 sm:p-5 shadow-sm bg-gradient-to-br from-white to-rose-50/40">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs sm:text-sm font-medium text-rose-800">已用完數量</span>
-                    <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center">
-                        <i data-lucide="x-circle" class="w-4 h-4"></i>
-                    </div>
-                </div>
-                <div class="mt-3 flex items-baseline gap-1.5">
-                    <span id="kpi-empty" class="text-2xl sm:text-3xl font-bold text-rose-600">0</span>
-                    <span class="text-xs text-rose-700/80">捲待補</span>
-                </div>
+                <div id="kpi-alert-detail" class="text-[11px] text-slate-500 mt-0.5">低庫存 0 · 已用完 0</div>
             </div>
         </section>
 
@@ -183,13 +179,18 @@
                     <i data-lucide="package" class="w-4 h-4"></i>
                     <span>耗材庫存總覽</span>
                 </button>
+                <button data-tab="restock" class="tab-btn whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300">
+                    <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                    <span>待補貨清單</span>
+                    <span id="tab-restock-badge" class="hidden px-1.5 py-0.5 text-[11px] font-bold text-white bg-rose-500 rounded-full">0</span>
+                </button>
                 <button data-tab="logs" class="tab-btn whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300">
                     <i data-lucide="history" class="w-4 h-4"></i>
-                    <span>使用與異動紀錄</span>
+                    <span>操作紀錄</span>
                 </button>
             </nav>
 
-            <!-- 匯入匯出與範例資料按鈕 -->
+            <!-- 工具列 -->
             <div class="flex items-center gap-1.5 pb-2 sm:pb-0 overflow-x-auto no-scrollbar">
                 <button id="btn-toolbar-sample" type="button" class="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
                     <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 載入範例
@@ -214,7 +215,7 @@
                 <div class="flex flex-col md:flex-row gap-3">
                     <div class="relative flex-1">
                         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input id="search-input" type="text" placeholder="搜尋品牌、顏色、放置位置或備註..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                        <input id="search-input" type="text" placeholder="搜尋品牌、顏色、存放位置、新進日期或備註..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
                     </div>
 
                     <div class="flex items-center gap-2">
@@ -223,13 +224,15 @@
                             <option value="ok">庫存充足</option>
                             <option value="low">低庫存</option>
                             <option value="empty">已用完</option>
+                            <option value="has-unopened">有未拆庫存</option>
                         </select>
                         <select id="sort-select" class="flex-1 md:flex-none text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                            <option value="weight-asc">剩餘重量：由少到多</option>
-                            <option value="weight-desc">剩餘重量：由多到少</option>
+                            <option value="weight-asc">總剩餘重量：由少到多</option>
+                            <option value="weight-desc">總剩餘重量：由多到少</option>
+                            <option value="date-desc">新進日期：由新到舊</option>
+                            <option value="date-asc">新進日期：由舊到新</option>
                             <option value="material">材質排序</option>
                             <option value="brand">品牌排序</option>
-                            <option value="updated">最近更新</option>
                         </select>
                     </div>
                 </div>
@@ -244,7 +247,7 @@
                     <i data-lucide="package-open" class="w-7 h-7"></i>
                 </div>
                 <h3 class="text-base font-bold text-slate-900">目前還沒有任何耗材紀錄</h3>
-                <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">您可以手動新增第一捲耗材，載入範例資料快速體驗，或是點擊右上角「雲端設定」串接 Google 試算表。</p>
+                <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">您可以手動新增耗材（支援一次入庫多捲），載入範例資料體驗，或點擊「雲端設定」串接 Google 試算表。</p>
                 <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
                     <button id="btn-empty-sample" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-colors">
                         <i data-lucide="sparkles" class="w-4 h-4"></i>
@@ -252,7 +255,7 @@
                     </button>
                     <button id="btn-empty-add" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-colors">
                         <i data-lucide="plus" class="w-4 h-4"></i>
-                        <span>新增第一捲耗材</span>
+                        <span>新增第一筆耗材</span>
                     </button>
                 </div>
             </div>
@@ -267,7 +270,22 @@
             <div id="inventory-card-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </section>
 
-        <!-- ==================== 分頁 2：使用與異動紀錄 ==================== -->
+        <!-- ==================== 分頁 2：待補貨清單 ==================== -->
+        <section id="view-restock" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">待補貨採購清單</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">自動彙整所有「總剩餘重量低於或等於警戒值」的耗材項目</p>
+                </div>
+                <button id="btn-copy-shopping-list" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-colors shrink-0">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>一鍵複製採購清單</span>
+                </button>
+            </div>
+            <div id="restock-list-container" class="space-y-3"></div>
+        </section>
+
+        <!-- ==================== 分頁 3：操作紀錄 ==================== -->
         <section id="view-logs" class="hidden space-y-4">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="overflow-x-auto">
@@ -279,14 +297,14 @@
                                 <th class="py-3.5 px-4">動作</th>
                                 <th class="py-3.5 px-4">耗材項目</th>
                                 <th class="py-3.5 px-4">變動量</th>
-                                <th class="py-3.5 px-4">備註</th>
+                                <th class="py-3.5 px-4">明細 / 備註</th>
                             </tr>
                         </thead>
                         <tbody id="logs-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
                     </table>
                 </div>
                 <div id="logs-empty-state" class="hidden p-10 text-center text-sm text-slate-500">
-                    目前尚無使用或異動紀錄。
+                    目前尚無操作紀錄。
                 </div>
             </div>
         </section>
@@ -294,7 +312,7 @@
 
     <!-- ==================== Modal：新增 / 編輯耗材 ==================== -->
     <div id="modal-filament" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 id="modal-filament-title" class="text-lg font-bold text-slate-900">新增耗材</h3>
                 <button type="button" class="close-modal p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
@@ -303,6 +321,8 @@
             </div>
             <form id="form-filament" class="p-6 overflow-y-auto space-y-4">
                 <input type="hidden" id="field-id">
+
+                <!-- 顏色名稱 + 色票 -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div class="sm:col-span-2">
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">顏色名稱 *</label>
@@ -317,6 +337,7 @@
                     </div>
                 </div>
 
+                <!-- 材質 + 品牌 -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">材質 *</label>
@@ -324,25 +345,28 @@
                             <option value="PLA">PLA</option>
                             <option value="PETG">PETG</option>
                             <option value="ABS">ABS</option>
-                            <option value="TPU">TPU</option>
                             <option value="ASA">ASA</option>
+                            <option value="TPU">TPU</option>
                             <option value="光固化樹脂">光固化樹脂</option>
+                            <option value="PA 尼龍">PA 尼龍</option>
                             <option value="其他">其他</option>
                         </select>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">品牌 *</label>
-                        <input id="field-brand" type="text" required placeholder="例如：Bambu Lab, eSUN, Polymaker" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input id="field-brand" type="text" required placeholder="例如：啟龐、Bambu Lab、eSUN" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                 </div>
 
+                <!-- 線徑 + 存放位置 -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">線徑 / 類型</label>
                         <select id="field-diameter" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
                             <option value="1.75mm">1.75mm</option>
                             <option value="2.85mm">2.85mm</option>
-                            <option value="樹脂">樹脂</option>
+                            <option value="光固化樹脂">光固化樹脂</option>
+                            <option value="其他">其他</option>
                         </select>
                     </div>
                     <div>
@@ -351,21 +375,55 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-3">
+                <!-- 單捲重量 + 新進日期 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">滿捲重量 (g) *</label>
-                        <input id="field-totalWeight" type="number" min="1" step="1" value="1000" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">單捲重量 (g) *</label>
+                        <input id="field-totalWeight" type="number" min="1" step="1" value="1000" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">剩餘重量 (g) *</label>
-                        <input id="field-remainingWeight" type="number" min="0" step="1" value="1000" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">低庫存警戒 (g)</label>
-                        <input id="field-lowThreshold" type="number" min="0" step="1" value="200" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">新進日期 *</label>
+                        <input id="field-purchaseDate" type="date" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                 </div>
 
+                <!-- 全新未拆數量 + 已拆用數量 -->
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">全新未拆數量 (捲) *</label>
+                            <div class="flex items-center gap-1.5">
+                                <input id="field-unopenedCount" type="number" min="0" step="1" value="1" required class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <button type="button" data-add-unopened="1" class="btn-add-unopened px-2.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-100 hover:bg-emerald-200 rounded-xl shrink-0">+1</button>
+                                <button type="button" data-add-unopened="3" class="btn-add-unopened px-2.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-100 hover:bg-emerald-200 rounded-xl shrink-0">+3</button>
+                                <button type="button" data-add-unopened="5" class="btn-add-unopened px-2.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-100 hover:bg-emerald-200 rounded-xl shrink-0">+5</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">已拆用數量 (捲) *</label>
+                            <input id="field-openedCount" type="number" min="0" step="1" value="0" required class="w-full px-3.5 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">已拆用剩餘重量 (g)</label>
+                            <input id="field-openedRemainingWeight" type="number" min="0" step="1" value="0" required class="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">低庫存警戒 (g) *</label>
+                            <input id="field-lowThreshold" type="number" min="0" step="1" value="500" required class="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <!-- 即時總庫存摘要 -->
+                    <div class="pt-2 border-t border-slate-200/80 flex items-center gap-2 text-xs font-semibold text-indigo-700">
+                        <i data-lucide="calculator" class="w-4 h-4 shrink-0"></i>
+                        <span id="form-stock-summary">總計：1 捲全新 + 0 捲已拆 = 總剩餘 1,000g (1.00 kg)</span>
+                    </div>
+                </div>
+
+                <!-- 備註 -->
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">備註（列印溫度、特性等）</label>
                     <textarea id="field-notes" rows="2" placeholder="例如：噴頭 210°C / 熱床 60°C，使用前建議烘乾" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
@@ -379,82 +437,115 @@
         </div>
     </div>
 
-    <!-- ==================== Modal：快速扣重 / 補貨 ==================== -->
-    <div id="modal-adjust" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <!-- ==================== Modal：快速扣重 ==================== -->
+    <div id="modal-deduct" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h3 class="text-lg font-bold text-slate-900">快速扣重 / 補貨</h3>
+                <h3 class="text-lg font-bold text-slate-900">快速扣重</h3>
                 <button type="button" class="close-modal p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <form id="form-adjust" class="p-6 space-y-4">
-                <input type="hidden" id="adjust-id">
+            <form id="form-deduct" class="p-6 space-y-4">
+                <input type="hidden" id="deduct-id">
                 <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
-                    <div id="adjust-swatch" class="w-10 h-10 rounded-full spool-swatch shrink-0"></div>
+                    <div id="deduct-swatch" class="w-10 h-10 rounded-full spool-swatch shrink-0"></div>
                     <div class="min-w-0">
-                        <div id="adjust-title" class="text-sm font-bold text-slate-900 truncate"></div>
-                        <div id="adjust-current" class="text-xs text-slate-500"></div>
+                        <div id="deduct-title" class="text-sm font-bold text-slate-900 truncate"></div>
+                        <div id="deduct-current" class="text-xs text-slate-500 mt-0.5"></div>
+                    </div>
+                </div>
+
+                <!-- 若已拆用為 0 但有全新未拆時的自動拆封提示 -->
+                <div id="deduct-auto-open-box" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                    <div class="flex items-start gap-2 text-xs text-amber-900">
+                        <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                        <span>目前「已拆用」為 0 捲，但還有全新未拆庫存。</span>
+                    </div>
+                    <label class="flex items-center gap-2 text-xs font-semibold text-amber-950 cursor-pointer">
+                        <input id="deduct-auto-open-check" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500">
+                        <span>自動拆封 1 捲全新線材並執行扣重</span>
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-2">快捷扣重</label>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button type="button" data-deduct="25" class="quick-deduct-btn py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">-25g</button>
+                        <button type="button" data-deduct="50" class="quick-deduct-btn py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">-50g</button>
+                        <button type="button" data-deduct="100" class="quick-deduct-btn py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">-100g</button>
+                        <button type="button" data-deduct="250" class="quick-deduct-btn py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">-250g</button>
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-2">快捷重量調整</label>
-                    <div class="grid grid-cols-4 gap-2 mb-2">
-                        <button type="button" data-delta="-25" class="quick-delta-btn py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">-25g</button>
-                        <button type="button" data-delta="-50" class="quick-delta-btn py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">-50g</button>
-                        <button type="button" data-delta="-100" class="quick-delta-btn py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">-100g</button>
-                        <button type="button" data-delta="-250" class="quick-delta-btn py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">-250g</button>
-                    </div>
-                    <button type="button" data-delta="1000" class="quick-delta-btn w-full py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors">
-                        +1000g（補新捲）
-                    </button>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">異動克數 (負數為扣重，正數為補貨) *</label>
-                    <input id="adjust-delta" type="number" step="1" required placeholder="例如：-85 或 1000" class="w-full px-3.5 py-2.5 text-base font-semibold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">本次消耗克數 (g) *</label>
+                    <input id="deduct-grams" type="number" min="1" step="1" required placeholder="例如：85" class="w-full px-3.5 py-2.5 text-base font-semibold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">操作者姓名</label>
-                        <input id="adjust-operator" type="text" placeholder="例如：阿明" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input id="deduct-operator" type="text" placeholder="例如：阿明" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">用途備註</label>
-                        <input id="adjust-note" type="text" placeholder="例如：列印客戶外殼" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input id="deduct-note" type="text" placeholder="例如：列印客戶外殼" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                 </div>
 
                 <div class="pt-2 flex items-center justify-end gap-2">
                     <button type="button" class="close-modal px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">取消</button>
-                    <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm">確認更新</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm">確認扣重</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- ==================== Modal：待補貨採購清單 ==================== -->
-    <div id="modal-restock" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden">
+    <!-- ==================== Modal：進貨 (+捲) ==================== -->
+    <div id="modal-restock-in" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                <div>
-                    <h3 class="text-lg font-bold text-slate-900">待補貨採購清單</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">自動列出所有剩餘重量低於或等於警戒值的耗材</p>
-                </div>
+                <h3 class="text-lg font-bold text-slate-900">進貨入庫 (+全新未拆)</h3>
                 <button type="button" class="close-modal p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <div id="restock-modal-body" class="p-6 overflow-y-auto space-y-3 flex-1"></div>
-            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-3">
-                <button type="button" class="close-modal px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200/60 rounded-xl">關閉</button>
-                <button id="btn-copy-shopping-list" type="button" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm">
-                    <i data-lucide="copy" class="w-4 h-4"></i>
-                    <span>一鍵複製採購清單</span>
-                </button>
-            </div>
+            <form id="form-restock-in" class="p-6 space-y-4">
+                <input type="hidden" id="restock-in-id">
+                <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <div id="restock-in-swatch" class="w-10 h-10 rounded-full spool-swatch shrink-0"></div>
+                    <div class="min-w-0">
+                        <div id="restock-in-title" class="text-sm font-bold text-slate-900 truncate"></div>
+                        <div id="restock-in-current" class="text-xs text-slate-500 mt-0.5"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">新進捲數 (捲) *</label>
+                    <div class="flex items-center gap-2">
+                        <input id="restock-in-count" type="number" min="1" step="1" value="1" required class="w-full px-3.5 py-2 text-base font-semibold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button type="button" data-restock-add="1" class="btn-restock-quick px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl shrink-0">+1</button>
+                        <button type="button" data-restock-add="3" class="btn-restock-quick px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl shrink-0">+3</button>
+                        <button type="button" data-restock-add="5" class="btn-restock-quick px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl shrink-0">+5</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">新進日期 *</label>
+                    <input id="restock-in-date" type="date" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">進貨備註</label>
+                    <input id="restock-in-note" type="text" placeholder="例如：蝦皮補貨、廠商叫貨" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" class="close-modal px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">取消</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm">確認進貨</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -488,7 +579,7 @@
                 </div>
 
                 <!-- 連線狀態與最後同步時間 -->
-                <div id="cloud-status-box" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
                     <div class="flex items-center justify-between">
                         <span class="font-semibold text-slate-700">連線狀態：</span>
                         <span id="cloud-test-result" class="font-semibold text-slate-500">尚未連線（本機模式）</span>
@@ -507,20 +598,24 @@
                     </button>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button id="btn-cloud-resync" type="button" class="py-2 px-3 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition-colors flex items-center justify-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            <span>立即重新同步</span>
+                        </button>
                         <button id="btn-cloud-upload-local" type="button" class="py-2 px-3 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors flex items-center justify-center gap-1.5">
                             <i data-lucide="cloud-upload" class="w-4 h-4"></i>
-                            <span>將目前本機資料上傳至試算表</span>
-                        </button>
-                        <button id="btn-cloud-disconnect" type="button" class="py-2 px-3 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition-colors flex items-center justify-center gap-1.5">
-                            <i data-lucide="unplug" class="w-4 h-4"></i>
-                            <span>斷開連線（改回本機模式）</span>
+                            <span>將本機資料上傳至試算表</span>
                         </button>
                     </div>
 
-                    <!-- 複製團隊連結 (非 about:blank / srcdoc 時顯示) -->
-                    <button id="btn-copy-team-link" type="button" class="hidden w-full py-2 px-3 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition-colors flex items-center justify-center gap-1.5">
+                    <button id="btn-copy-team-link" type="button" class="hidden w-full py-2 px-3 text-xs font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 border border-violet-200 rounded-xl transition-colors flex items-center justify-center gap-1.5">
                         <i data-lucide="link" class="w-4 h-4"></i>
-                        <span>複製帶參數的團隊連結（夥伴點開即自動連線）</span>
+                        <span>一鍵複製團隊同步連結（自動帶入 ?api=...）</span>
+                    </button>
+
+                    <button id="btn-cloud-disconnect" type="button" class="w-full py-2 px-3 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition-colors flex items-center justify-center gap-1.5">
+                        <i data-lucide="unplug" class="w-4 h-4"></i>
+                        <span>斷開連線（改回本機模式）</span>
                     </button>
                 </div>
             </div>
@@ -558,7 +653,7 @@
             LOCAL_DATA: 'filament_local_data'
         };
 
-        const MATERIALS = ['全部', 'PLA', 'PETG', 'ABS', 'TPU', 'ASA', '光固化樹脂', '其他'];
+        const MATERIALS = ['全部', 'PLA', 'PETG', 'ABS', 'ASA', 'TPU', '光固化樹脂', 'PA 尼龍', '其他'];
 
         const state = {
             filaments: [],
@@ -576,92 +671,95 @@
             deleteTargetId: null
         };
 
-        const SAMPLE_FILAMENTS = [
-            {
-                id: 'sample-1',
-                brand: 'Bambu Lab',
-                material: 'PLA',
-                colorName: '消光黑 (Matte Charcoal)',
-                colorHex: '#262626',
-                totalWeight: 1000,
-                remainingWeight: 780,
-                lowThreshold: 200,
-                diameter: '1.75mm',
-                location: 'AMS 插槽 1',
-                notes: '噴頭 220°C / 熱床 55°C，表面消光質感極佳',
-                updatedAt: new Date().toISOString()
-            },
-            {
-                id: 'sample-2',
-                brand: 'eSUN',
-                material: 'PLA',
-                colorName: '骨白色 (Bone White)',
-                colorHex: '#E8E3D5',
-                totalWeight: 1000,
-                remainingWeight: 140,
-                lowThreshold: 200,
-                diameter: '1.75mm',
-                location: '防潮箱 A1',
-                notes: '客戶模型最常指定顏色，低庫存記得補 2 捲',
-                updatedAt: new Date().toISOString()
-            },
-            {
-                id: 'sample-3',
-                brand: 'Polymaker',
-                material: 'PETG',
-                colorName: '透明藍 (Translucent Blue)',
-                colorHex: '#0284C7',
-                totalWeight: 1000,
-                remainingWeight: 620,
-                lowThreshold: 200,
-                diameter: '1.75mm',
-                location: '防潮箱 A2',
-                notes: '列印前建議烘乾 4 小時避免拉絲',
-                updatedAt: new Date().toISOString()
-            },
-            {
-                id: 'sample-4',
-                brand: 'Prusament',
-                material: 'PLA',
-                colorName: '銀河黑 (Galaxy Black)',
-                colorHex: '#1E293B',
-                totalWeight: 1000,
-                remainingWeight: 0,
-                lowThreshold: 200,
-                diameter: '1.75mm',
-                location: '空軸回收區',
-                notes: '已用完待補貨',
-                updatedAt: new Date().toISOString()
-            },
-            {
-                id: 'sample-5',
-                brand: 'Anycubic',
-                material: '光固化樹脂',
-                colorName: '標準灰 (Standard Grey)',
-                colorHex: '#94A3B8',
-                totalWeight: 1000,
-                remainingWeight: 180,
-                lowThreshold: 250,
-                diameter: '樹脂',
-                location: '暗房櫃 B1',
-                notes: '曝光 2.5s，使用前充分搖勻',
-                updatedAt: new Date().toISOString()
-            },
-            {
-                id: 'sample-6',
-                brand: 'eSUN',
-                material: 'TPU',
-                colorName: '活力橘 (95A Orange)',
-                colorHex: '#F97316',
-                totalWeight: 1000,
-                remainingWeight: 890,
-                lowThreshold: 150,
-                diameter: '1.75mm',
-                location: '烘乾盒 C1',
-                notes: '軟料，速度限制 30mm/s',
-                updatedAt: new Date().toISOString()
+        function getTodayStr() {
+            const d = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        }
+
+        // 向下相容資料正規化：將舊版資料平滑轉換為新版欄位
+        function normalizeFilament(raw) {
+            const totalWeight = Math.max(1, Number(raw.totalWeight) || 1000);
+            const hasNewFields = raw.unopenedCount !== undefined && raw.openedCount !== undefined && raw.openedRemainingWeight !== undefined;
+
+            let unopenedCount = 0;
+            let openedCount = 0;
+            let openedRemainingWeight = 0;
+
+            if (hasNewFields && raw.unopenedCount !== '' && raw.openedCount !== '') {
+                unopenedCount = Math.max(0, Math.floor(Number(raw.unopenedCount) || 0));
+                openedCount = Math.max(0, Math.floor(Number(raw.openedCount) || 0));
+                openedRemainingWeight = Math.max(0, Number(raw.openedRemainingWeight) || 0);
+            } else {
+                // 舊資料相容轉換
+                const oldRem = Math.max(0, Number(raw.remainingWeight) || 0);
+                if (oldRem > 0) {
+                    unopenedCount = 0;
+                    openedCount = 1;
+                    openedRemainingWeight = oldRem;
+                }
             }
-        ];
+
+            const remainingWeight = (unopenedCount * totalWeight) + openedRemainingWeight;
+            const purchaseDate = raw.purchaseDate && /^\d{4}-\d{2}-\d{2}/.test(String(raw.purchaseDate))
+                ? String(raw.purchaseDate).slice(0, 10)
+                : (raw.updatedAt ? String(raw.updatedAt).slice(0, 10) : getTodayStr());
+
+            return {
+                id: raw.id || generateId('fil'),
+                brand: String(raw.brand || '').trim(),
+                material: String(raw.material || 'PLA'),
+                colorName: String(raw.colorName || '').trim(),
+                colorHex: String(raw.colorHex || '#1e293b'),
+                totalWeight,
+                unopenedCount,
+                openedCount,
+                openedRemainingWeight,
+                remainingWeight,
+                lowThreshold: Math.max(0, Number(raw.lowThreshold ?? 500)),
+                diameter: String(raw.diameter || '1.75mm'),
+                location: String(raw.location || '未指定').trim() || '未指定',
+                purchaseDate,
+                notes: String(raw.notes || '').trim(),
+                updatedAt: raw.updatedAt || new Date().toISOString()
+            };
+        }
+
+        function getSampleFilaments() {
+            const today = getTodayStr();
+            return [
+                normalizeFilament({
+                    id: 'sample-1', brand: '啟龐', material: 'PLA', colorName: '消光黑', colorHex: '#262626',
+                    totalWeight: 1000, unopenedCount: 4, openedCount: 1, openedRemainingWeight: 650,
+                    lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 A1', purchaseDate: today,
+                    notes: '噴頭 215°C / 熱床 60°C，主力常用色'
+                }),
+                normalizeFilament({
+                    id: 'sample-2', brand: 'Bambu Lab', material: 'PLA', colorName: '骨白色 (Bone White)', colorHex: '#E8E3D5',
+                    totalWeight: 1000, unopenedCount: 0, openedCount: 1, openedRemainingWeight: 280,
+                    lowThreshold: 500, diameter: '1.75mm', location: 'AMS 插槽 2', purchaseDate: '2026-11-18',
+                    notes: '低庫存記得補 3 捲'
+                }),
+                normalizeFilament({
+                    id: 'sample-3', brand: 'Polymaker', material: 'PETG', colorName: '透明藍', colorHex: '#0284C7',
+                    totalWeight: 1000, unopenedCount: 2, openedCount: 1, openedRemainingWeight: 820,
+                    lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 A2', purchaseDate: '2026-11-25',
+                    notes: '列印前建議烘乾 4 小時'
+                }),
+                normalizeFilament({
+                    id: 'sample-4', brand: 'eSUN', material: 'PLA', colorName: '銀河灰', colorHex: '#475569',
+                    totalWeight: 1000, unopenedCount: 0, openedCount: 0, openedRemainingWeight: 0,
+                    lowThreshold: 500, diameter: '1.75mm', location: '空軸回收區', purchaseDate: '2026-10-05',
+                    notes: '已用完待補貨'
+                }),
+                normalizeFilament({
+                    id: 'sample-5', brand: 'Anycubic', material: '光固化樹脂', colorName: '標準灰', colorHex: '#94A3B8',
+                    totalWeight: 1000, unopenedCount: 1, openedCount: 1, openedRemainingWeight: 350,
+                    lowThreshold: 500, diameter: '光固化樹脂', location: '暗房櫃 B1', purchaseDate: '2026-11-30',
+                    notes: '曝光 2.5s，使用前充分搖勻'
+                })
+            ];
+        }
 
         // ==========================================
         // 2. 工具函式
@@ -673,11 +771,8 @@
         function escapeHtml(str) {
             if (str === null || str === undefined) return '';
             return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         function formatDateTime(isoStr) {
@@ -688,9 +783,13 @@
             return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
         }
 
+        function formatNumber(n) {
+            return Number(n || 0).toLocaleString('zh-TW');
+        }
+
         function getFilamentStatus(item) {
             const rem = Number(item.remainingWeight) || 0;
-            const thresh = Number(item.lowThreshold) ?? 200;
+            const thresh = Number(item.lowThreshold) ?? 500;
             if (rem <= 0) return 'empty';
             if (rem <= thresh) return 'low';
             return 'ok';
@@ -753,7 +852,7 @@
                 const raw = localStorage.getItem(STORAGE_KEYS.LOCAL_DATA);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    state.filaments = Array.isArray(parsed.filaments) ? parsed.filaments : [];
+                    state.filaments = Array.isArray(parsed.filaments) ? parsed.filaments.map(normalizeFilament) : [];
                     state.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
                 }
             } catch (e) {
@@ -785,7 +884,6 @@
 
             lastSyncEl.textContent = state.lastSyncTime ? formatDateTime(state.lastSyncTime) : '-';
 
-            // 若非 about:blank / srcdoc 且有 gasUrl，顯示複製團隊連結按鈕
             const href = window.location.href || '';
             const isShareableUrl = href.startsWith('http://') || href.startsWith('https://');
             if (isShareableUrl && state.gasUrl) {
@@ -804,7 +902,6 @@
             }
         }
 
-        // GET 讀取雲端資料
         async function fetchFromCloud(url = state.gasUrl, silent = false) {
             if (!url) return false;
             setSyncing(true);
@@ -814,7 +911,7 @@
                 const data = await res.json();
                 if (data.status !== 'ok') throw new Error(data.message || '回傳格式錯誤');
 
-                state.filaments = Array.isArray(data.filaments) ? data.filaments : [];
+                state.filaments = Array.isArray(data.filaments) ? data.filaments.map(normalizeFilament) : [];
                 state.logs = Array.isArray(data.logs) ? data.logs : [];
                 state.isConnected = true;
                 state.lastSyncTime = new Date().toISOString();
@@ -834,22 +931,25 @@
             }
         }
 
-        // POST 寫入雲端資料（嚴格使用 text/plain 避免 CORS Preflight）
-        async function postToCloud(payload) {
+        async function syncToCloud() {
             if (!state.gasUrl || !state.isConnected) return false;
             setSyncing(true);
             try {
                 const res = await fetch(state.gasUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload)
+                    body: JSON.stringify({
+                        action: 'sync',
+                        filaments: state.filaments,
+                        logs: state.logs,
+                        operator: state.operatorName || '未署名'
+                    })
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
-                if (data.status !== 'ok') throw new Error(data.message || '雲端寫入失敗');
+                if (data.status !== 'ok') throw new Error(data.message || '雲端同步失敗');
 
-                // 直接用後端回傳的最新狀態更新畫面與本機快取
-                if (Array.isArray(data.filaments)) state.filaments = data.filaments;
+                if (Array.isArray(data.filaments)) state.filaments = data.filaments.map(normalizeFilament);
                 if (Array.isArray(data.logs)) state.logs = data.logs;
                 state.lastSyncTime = new Date().toISOString();
                 saveLocalCache();
@@ -866,148 +966,141 @@
         }
 
         // ==========================================
-        // 4. 資料操作 (支援本機與雲端雙模式)
+        // 4. 資料操作邏輯
         // ==========================================
-        async function upsertFilament(filamentData, isEdit) {
-            const now = new Date().toISOString();
-            const filament = {
-                id: filamentData.id || generateId('fil'),
-                brand: filamentData.brand.trim(),
-                material: filamentData.material,
-                colorName: filamentData.colorName.trim(),
-                colorHex: filamentData.colorHex || '#1e293b',
-                totalWeight: Math.max(1, Number(filamentData.totalWeight) || 1000),
-                remainingWeight: Math.max(0, Number(filamentData.remainingWeight) || 0),
-                lowThreshold: Math.max(0, Number(filamentData.lowThreshold) ?? 200),
-                diameter: filamentData.diameter || '1.75mm',
-                location: filamentData.location.trim() || '未指定',
-                notes: filamentData.notes.trim(),
-                updatedAt: now
-            };
-
-            const log = {
+        function pushLog(filamentLabel, filamentId, action, delta, note, operatorOverride) {
+            state.logs.unshift({
                 id: generateId('log'),
-                timestamp: now,
-                filamentId: filament.id,
-                filamentLabel: `${filament.brand} ${filament.material} - ${filament.colorName}`,
-                action: isEdit ? '編輯' : '新增',
-                delta: 0,
-                operator: state.operatorName || '未署名',
-                note: isEdit ? '更新耗材資料' : `新增耗材（${filament.remainingWeight}g）`
-            };
+                timestamp: new Date().toISOString(),
+                filamentId,
+                filamentLabel,
+                action,
+                delta: Number(delta) || 0,
+                operator: (operatorOverride || state.operatorName || '未署名').trim(),
+                note: String(note || '').trim()
+            });
+            if (state.logs.length > 500) state.logs = state.logs.slice(0, 500);
+        }
 
-            // 樂觀更新本機
+        async function upsertFilament(raw, isEdit) {
+            const filament = normalizeFilament({ ...raw, updatedAt: new Date().toISOString() });
+            const label = `${filament.brand} ${filament.material} - ${filament.colorName}`;
+
             if (isEdit) {
                 const idx = state.filaments.findIndex(f => f.id === filament.id);
                 if (idx !== -1) state.filaments[idx] = filament;
+                pushLog(label, filament.id, '編輯', 0, `更新資料（全新 ${filament.unopenedCount} 捲 / 已拆 ${filament.openedCount} 捲 / 總剩餘 ${filament.remainingWeight}g）`);
             } else {
                 state.filaments.unshift(filament);
+                pushLog(label, filament.id, '新增', filament.remainingWeight, `新進日期 ${filament.purchaseDate}，全新 ${filament.unopenedCount} 捲 + 已拆 ${filament.openedCount} 捲`);
             }
-            state.logs.unshift(log);
+
             saveLocalCache();
             renderAll();
-
-            if (state.isConnected) {
-                await postToCloud({ action: 'upsertFilament', filament, log });
-            }
+            await syncToCloud();
             showToast(isEdit ? '已更新耗材資料！' : '已新增耗材！');
         }
 
         async function deleteFilament(id) {
             const target = state.filaments.find(f => f.id === id);
             if (!target) return;
-
-            const log = {
-                id: generateId('log'),
-                timestamp: new Date().toISOString(),
-                filamentId: target.id,
-                filamentLabel: `${target.brand} ${target.material} - ${target.colorName}`,
-                action: '刪除',
-                delta: 0,
-                operator: state.operatorName || '未署名',
-                note: '刪除耗材紀錄'
-            };
-
+            const label = `${target.brand} ${target.material} - ${target.colorName}`;
             state.filaments = state.filaments.filter(f => f.id !== id);
-            state.logs.unshift(log);
+            pushLog(label, target.id, '刪除', 0, '刪除耗材項目');
             saveLocalCache();
             renderAll();
-
-            if (state.isConnected) {
-                await postToCloud({ action: 'deleteFilament', id, log });
-            }
+            await syncToCloud();
             showToast('已刪除該耗材');
         }
 
-        async function adjustWeight(id, delta, operator, note) {
+        // 拆封新捲
+        async function openNewSpool(id) {
+            const target = state.filaments.find(f => f.id === id);
+            if (!target || target.unopenedCount <= 0) return;
+
+            target.unopenedCount -= 1;
+            target.openedCount += 1;
+            target.openedRemainingWeight += target.totalWeight;
+            target.remainingWeight = (target.unopenedCount * target.totalWeight) + target.openedRemainingWeight;
+            target.updatedAt = new Date().toISOString();
+
+            const label = `${target.brand} ${target.material} - ${target.colorName}`;
+            pushLog(label, target.id, '拆封', 0, `拆封 1 捲新線材（全新剩 ${target.unopenedCount} 捲，已拆 ${target.openedCount} 捲）`);
+
+            saveLocalCache();
+            renderAll();
+            await syncToCloud();
+            showToast(`已拆封 1 捲「${target.colorName}」`);
+        }
+
+        // 進貨 (+捲)
+        async function restockIn(id, addCount, purchaseDate, note) {
             const target = state.filaments.find(f => f.id === id);
             if (!target) return;
+            const count = Math.max(1, Math.floor(Number(addCount) || 1));
+            const addedGrams = count * target.totalWeight;
 
-            const deltaNum = Number(delta) || 0;
-            if (deltaNum === 0) return;
+            target.unopenedCount += count;
+            target.purchaseDate = purchaseDate || getTodayStr();
+            target.remainingWeight = (target.unopenedCount * target.totalWeight) + target.openedRemainingWeight;
+            target.updatedAt = new Date().toISOString();
 
-            const now = new Date().toISOString();
-            const opName = (operator || state.operatorName || '未署名').trim();
-            const newWeight = Math.max(0, (Number(target.remainingWeight) || 0) + deltaNum);
-            const actionType = deltaNum < 0 ? '扣重' : '補貨';
+            const label = `${target.brand} ${target.material} - ${target.colorName}`;
+            pushLog(label, target.id, '進貨', addedGrams, `進貨 +${count} 捲（日期 ${target.purchaseDate}）${note ? ' · ' + note : ''}`);
 
-            // 記住操作者姓名
+            saveLocalCache();
+            renderAll();
+            await syncToCloud();
+            showToast(`已進貨 +${count} 捲「${target.colorName}」`);
+        }
+
+        // 扣重
+        async function deductWeight(id, grams, autoOpen, operator, note) {
+            const target = state.filaments.find(f => f.id === id);
+            if (!target) return;
+            const deductAmt = Math.max(1, Number(grams) || 0);
+
             if (operator && operator.trim()) {
                 state.operatorName = operator.trim();
                 localStorage.setItem(STORAGE_KEYS.OPERATOR, state.operatorName);
             }
 
-            target.remainingWeight = newWeight;
-            target.updatedAt = now;
+            const label = `${target.brand} ${target.material} - ${target.colorName}`;
+            let autoOpenedMsg = '';
 
-            const log = {
-                id: generateId('log'),
-                timestamp: now,
-                filamentId: target.id,
-                filamentLabel: `${target.brand} ${target.material} - ${target.colorName}`,
-                action: actionType,
-                delta: deltaNum,
-                operator: opName,
-                note: (note || '').trim() || (deltaNum < 0 ? '列印消耗' : '補貨入庫')
-            };
-            state.logs.unshift(log);
-            saveLocalCache();
-            renderAll();
-
-            if (state.isConnected) {
-                await postToCloud({
-                    action: 'adjustWeight',
-                    id,
-                    delta: deltaNum,
-                    operator: opName,
-                    note: log.note,
-                    timestamp: now
-                });
+            if (target.openedCount === 0 && target.openedRemainingWeight === 0) {
+                if (target.unopenedCount > 0 && autoOpen) {
+                    target.unopenedCount -= 1;
+                    target.openedCount += 1;
+                    target.openedRemainingWeight += target.totalWeight;
+                    autoOpenedMsg = '（自動拆封 1 捲）';
+                } else {
+                    showToast('目前沒有已拆用的線材可供扣重，請先拆封新捲！', 'warning');
+                    return;
+                }
             }
 
-            if (newWeight === 0) {
-                showToast(`已更新重量，此捲耗材已用完！`, 'warning');
-            } else if (newWeight <= (Number(target.lowThreshold) ?? 200)) {
-                showToast(`已更新重量（剩餘 ${newWeight}g），已低於警戒值！`, 'warning');
+            target.openedRemainingWeight = Math.max(0, target.openedRemainingWeight - deductAmt);
+            if (target.openedRemainingWeight === 0 && target.openedCount > 0) {
+                target.openedCount = Math.max(0, target.openedCount - 1);
+            }
+            target.remainingWeight = (target.unopenedCount * target.totalWeight) + target.openedRemainingWeight;
+            target.updatedAt = new Date().toISOString();
+
+            pushLog(label, target.id, '扣重', -deductAmt, `${note || '列印消耗'}${autoOpenedMsg}`, operator);
+
+            saveLocalCache();
+            renderAll();
+            await syncToCloud();
+
+            const status = getFilamentStatus(target);
+            if (status === 'empty') {
+                showToast(`已扣重 -${deductAmt}g，此耗材已全部用完！`, 'warning');
+            } else if (status === 'low') {
+                showToast(`已扣重 -${deductAmt}g（總剩餘 ${target.remainingWeight}g），已低於警戒值！`, 'warning');
             } else {
-                showToast(`已${actionType} ${deltaNum > 0 ? '+' : ''}${deltaNum}g（剩餘 ${newWeight}g）`);
+                showToast(`已扣重 -${deductAmt}g${autoOpenedMsg}`);
             }
-        }
-
-        async function replaceAllData(newFilaments, newLogs, toastMsg) {
-            state.filaments = newFilaments;
-            state.logs = newLogs;
-            saveLocalCache();
-            renderAll();
-
-            if (state.isConnected) {
-                await postToCloud({
-                    action: 'replaceAll',
-                    filaments: state.filaments,
-                    logs: state.logs
-                });
-            }
-            showToast(toastMsg);
         }
 
         // ==========================================
@@ -1017,42 +1110,40 @@
             renderKPIs();
             renderMaterialPills();
             renderInventory();
+            renderRestockTab();
             renderLogs();
             if (window.lucide) lucide.createIcons();
         }
 
         function renderKPIs() {
-            const totalSpools = state.filaments.length;
-            const totalGrams = state.filaments.reduce((sum, f) => sum + (Number(f.remainingWeight) || 0), 0);
+            const unopenedTotal = state.filaments.reduce((s, f) => s + (f.unopenedCount || 0), 0);
+            const openedTotal = state.filaments.reduce((s, f) => s + (f.openedCount || 0), 0);
+            const totalGrams = state.filaments.reduce((s, f) => s + (f.remainingWeight || 0), 0);
             const lowCount = state.filaments.filter(f => getFilamentStatus(f) === 'low').length;
             const emptyCount = state.filaments.filter(f => getFilamentStatus(f) === 'empty').length;
             const alertTotal = lowCount + emptyCount;
 
-            document.getElementById('kpi-total-spools').textContent = totalSpools;
-            if (totalGrams >= 1000) {
-                document.getElementById('kpi-total-weight').textContent = (totalGrams / 1000).toFixed(2);
-                document.getElementById('kpi-total-weight-unit').textContent = 'kg';
-            } else {
-                document.getElementById('kpi-total-weight').textContent = totalGrams;
-                document.getElementById('kpi-total-weight-unit').textContent = 'g';
-            }
-            document.getElementById('kpi-low-stock').textContent = lowCount;
-            document.getElementById('kpi-empty').textContent = emptyCount;
+            document.getElementById('kpi-unopened-spools').textContent = unopenedTotal;
+            document.getElementById('kpi-opened-spools').textContent = openedTotal;
+            document.getElementById('kpi-total-kg').textContent = (totalGrams / 1000).toFixed(2);
+            document.getElementById('kpi-total-g').textContent = `${formatNumber(totalGrams)} g`;
+            document.getElementById('kpi-alert-count').textContent = alertTotal;
+            document.getElementById('kpi-alert-detail').textContent = `低庫存 ${lowCount} · 已用完 ${emptyCount}`;
 
-            const navBadge = document.getElementById('nav-restock-badge');
+            const tabBadge = document.getElementById('tab-restock-badge');
             if (alertTotal > 0) {
-                navBadge.textContent = alertTotal;
-                navBadge.classList.remove('hidden');
+                tabBadge.textContent = alertTotal;
+                tabBadge.classList.remove('hidden');
             } else {
-                navBadge.classList.add('hidden');
+                tabBadge.classList.add('hidden');
             }
 
             const banner = document.getElementById('low-stock-banner');
             const bannerText = document.getElementById('low-stock-banner-text');
             if (alertTotal > 0) {
                 const parts = [];
-                if (emptyCount > 0) parts.push(`${emptyCount} 捲已用完`);
-                if (lowCount > 0) parts.push(`${lowCount} 捲低庫存`);
+                if (emptyCount > 0) parts.push(`${emptyCount} 項已用完`);
+                if (lowCount > 0) parts.push(`${lowCount} 項低庫存`);
                 bannerText.textContent = `目前有 ${parts.join('、')}，建議盡早安排補貨以免影響列印排程。`;
                 banner.classList.remove('hidden');
             } else {
@@ -1075,9 +1166,13 @@
             const q = state.searchQuery.trim().toLowerCase();
             let list = state.filaments.filter(item => {
                 if (state.selectedMaterial !== '全部' && item.material !== state.selectedMaterial) return false;
-                if (state.selectedStatus !== 'all' && getFilamentStatus(item) !== state.selectedStatus) return false;
+                if (state.selectedStatus === 'has-unopened') {
+                    if ((item.unopenedCount || 0) <= 0) return false;
+                } else if (state.selectedStatus !== 'all' && getFilamentStatus(item) !== state.selectedStatus) {
+                    return false;
+                }
                 if (q) {
-                    const text = `${item.brand} ${item.colorName} ${item.material} ${item.location} ${item.notes} ${item.diameter}`.toLowerCase();
+                    const text = `${item.brand} ${item.colorName} ${item.material} ${item.location} ${item.purchaseDate} ${item.notes} ${item.diameter}`.toLowerCase();
                     if (!text.includes(q)) return false;
                 }
                 return true;
@@ -1085,11 +1180,12 @@
 
             list.sort((a, b) => {
                 switch (state.sortBy) {
-                    case 'weight-asc': return (Number(a.remainingWeight) || 0) - (Number(b.remainingWeight) || 0);
-                    case 'weight-desc': return (Number(b.remainingWeight) || 0) - (Number(a.remainingWeight) || 0);
+                    case 'weight-asc': return a.remainingWeight - b.remainingWeight;
+                    case 'weight-desc': return b.remainingWeight - a.remainingWeight;
+                    case 'date-desc': return (b.purchaseDate || '').localeCompare(a.purchaseDate || '');
+                    case 'date-asc': return (a.purchaseDate || '').localeCompare(b.purchaseDate || '');
                     case 'material': return (a.material || '').localeCompare(b.material || '');
                     case 'brand': return (a.brand || '').localeCompare(b.brand || '');
-                    case 'updated': return new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0);
                     default: return 0;
                 }
             });
@@ -1125,15 +1221,16 @@
 
             grid.innerHTML = filtered.map(item => {
                 const status = getFilamentStatus(item);
-                const totalW = Math.max(1, Number(item.totalWeight) || 1000);
-                const remW = Math.max(0, Number(item.remainingWeight) || 0);
-                const pct = Math.min(100, Math.round((remW / totalW) * 100));
-                const barColor = status === 'empty' ? 'bg-rose-500' : (status === 'low' ? 'bg-amber-500' : 'bg-emerald-500');
+                const openedCap = Math.max(item.totalWeight, (item.openedCount || 1) * item.totalWeight);
+                const openedPct = item.openedRemainingWeight > 0 ? Math.min(100, Math.round((item.openedRemainingWeight / openedCap) * 100)) : 0;
+                const barColor = status === 'empty' ? 'bg-rose-500' : (status === 'low' ? 'bg-amber-500' : 'bg-indigo-500');
                 const borderAccent = status === 'empty' ? 'border-rose-200' : (status === 'low' ? 'border-amber-200' : 'border-slate-200');
+                const canOpen = item.unopenedCount > 0;
 
                 return `
                 <div class="bg-white rounded-2xl border ${borderAccent} p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-4">
                     <div>
+                        <!-- 標題與色票 -->
                         <div class="flex items-start justify-between gap-3">
                             <div class="flex items-center gap-3 min-w-0">
                                 <div class="w-11 h-11 rounded-full spool-swatch shrink-0 border border-black/10" style="background-color: ${escapeHtml(item.colorHex)}"></div>
@@ -1143,44 +1240,114 @@
                                         <span class="font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">${escapeHtml(item.material)}</span>
                                         <span>${escapeHtml(item.brand)}</span>
                                         <span>·</span>
-                                        <span>${escapeHtml(item.diameter || '1.75mm')}</span>
+                                        <span>${escapeHtml(item.diameter)}</span>
                                     </div>
                                 </div>
                             </div>
                             <div class="shrink-0">${getStatusBadgeHtml(status)}</div>
                         </div>
 
-                        <div class="mt-4">
-                            <div class="flex items-baseline justify-between text-xs mb-1.5">
-                                <span class="font-semibold text-slate-700">剩餘 <span class="text-base font-bold text-slate-900">${remW}g</span> <span class="text-slate-400 font-normal">/ ${totalW}g</span></span>
-                                <span class="font-semibold text-slate-500">${pct}%</span>
+                        <!-- 全新未拆 & 已拆用 數量標籤 -->
+                        <div class="mt-4 grid grid-cols-2 gap-2">
+                            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-100">
+                                <span class="text-xs font-medium text-emerald-800">全新未拆</span>
+                                <span class="text-sm font-bold text-emerald-700">${item.unopenedCount} <span class="text-xs font-normal">捲</span></span>
                             </div>
-                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-sky-50 border border-sky-100">
+                                <span class="text-xs font-medium text-sky-800">已拆用</span>
+                                <span class="text-sm font-bold text-sky-700">${item.openedCount} <span class="text-xs font-normal">捲</span></span>
                             </div>
                         </div>
 
+                        <!-- 已拆用剩餘進度條與總剩餘重量 -->
+                        <div class="mt-3.5">
+                            <div class="flex items-baseline justify-between text-xs mb-1">
+                                <span class="text-slate-500">已拆用剩餘：<strong class="text-slate-800">${formatNumber(item.openedRemainingWeight)}g</strong></span>
+                                <span class="font-semibold text-indigo-700">總剩餘 ${formatNumber(item.remainingWeight)}g (${(item.remainingWeight / 1000).toFixed(2)}kg)</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${openedPct}%"></div>
+                            </div>
+                        </div>
+
+                        <!-- 位置、新進日期與備註 -->
                         <div class="mt-3.5 space-y-1.5 text-xs text-slate-500">
-                            <div class="flex items-center gap-1.5">
-                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                                <span class="truncate">${escapeHtml(item.location || '未指定')}</span>
-                                <span class="text-slate-300">|</span>
-                                <span>警戒：${Number(item.lowThreshold) ?? 200}g</span>
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <div class="flex items-center gap-1 min-w-0">
+                                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                    <span class="truncate">${escapeHtml(item.location)}</span>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+                                    <span>新進：${escapeHtml(item.purchaseDate)}</span>
+                                </div>
                             </div>
                             ${item.notes ? `<p class="text-slate-500 line-clamp-2 bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100">${escapeHtml(item.notes)}</p>` : ''}
                         </div>
                     </div>
 
-                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                        <button type="button" data-action="adjust" data-id="${item.id}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors">
-                            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                            <span>扣重 / 補貨</span>
-                        </button>
-                        <div class="flex items-center gap-1">
-                            <button type="button" data-action="edit" data-id="${item.id}" class="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors">編輯</button>
-                            <button type="button" data-action="delete" data-id="${item.id}" class="px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">刪除</button>
+                    <!-- 快捷操作按鈕 -->
+                    <div class="pt-3 border-t border-slate-100 space-y-2">
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" data-action="deduct" data-id="${item.id}" class="inline-flex items-center justify-center gap-1 py-1.5 px-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors">
+                                <i data-lucide="minus-circle" class="w-3.5 h-3.5"></i>
+                                <span>扣重</span>
+                            </button>
+                            <button type="button" data-action="open-spool" data-id="${item.id}" ${canOpen ? '' : 'disabled'} class="inline-flex items-center justify-center gap-1 py-1.5 px-2 text-xs font-semibold rounded-lg transition-colors ${canOpen ? 'text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200' : 'text-slate-400 bg-slate-100 cursor-not-allowed'}">
+                                <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
+                                <span>拆封新捲</span>
+                            </button>
+                            <button type="button" data-action="restock-in" data-id="${item.id}" class="inline-flex items-center justify-center gap-1 py-1.5 px-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors">
+                                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                                <span>進貨 (+捲)</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-end gap-1">
+                            <button type="button" data-action="edit" data-id="${item.id}" class="px-2.5 py-1 text-xs font-medium text-slate-500 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors">編輯</button>
+                            <button type="button" data-action="delete" data-id="${item.id}" class="px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">刪除</button>
                         </div>
                     </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderRestockTab() {
+            const container = document.getElementById('restock-list-container');
+            const needRestock = state.filaments
+                .filter(f => f.remainingWeight <= f.lowThreshold)
+                .sort((a, b) => a.remainingWeight - b.remainingWeight);
+
+            if (needRestock.length === 0) {
+                container.innerHTML = `
+                <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                    </div>
+                    <p class="text-sm font-bold text-slate-900">目前所有耗材庫存皆充足！</p>
+                </div>`;
+                return;
+            }
+
+            container.innerHTML = needRestock.map(item => {
+                const status = getFilamentStatus(item);
+                return `
+                <div class="bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border ${status === 'empty' ? 'border-rose-200' : 'border-amber-200'} shadow-sm">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-full spool-swatch shrink-0" style="background-color: ${escapeHtml(item.colorHex)}"></div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.colorName)}</span>
+                                ${getStatusBadgeHtml(status)}
+                            </div>
+                            <div class="text-xs text-slate-500 mt-0.5">
+                                ${escapeHtml(item.brand)} · ${escapeHtml(item.material)} (${escapeHtml(item.diameter)}) · 全新 ${item.unopenedCount} 捲 / 已拆 ${item.openedCount} 捲 · 總剩餘 <strong>${formatNumber(item.remainingWeight)}g</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" data-action="restock-in" data-id="${item.id}" class="restock-tab-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl shrink-0">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>立即進貨</span>
+                    </button>
                 </div>`;
             }).join('');
         }
@@ -1201,7 +1368,7 @@
                 const d = Number(log.delta) || 0;
                 const deltaHtml = d === 0
                     ? `<span class="text-xs text-slate-400">-</span>`
-                    : `<span class="inline-block px-2 py-0.5 rounded-md text-xs font-bold ${d < 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${d > 0 ? '+' : ''}${d}g</span>`;
+                    : `<span class="inline-block px-2 py-0.5 rounded-md text-xs font-bold ${d < 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${d > 0 ? '+' : ''}${formatNumber(d)}g</span>`;
 
                 return `
                 <tr class="hover:bg-slate-50/60">
@@ -1215,48 +1382,23 @@
             }).join('');
         }
 
-        function renderRestockModal() {
-            const body = document.getElementById('restock-modal-body');
-            const needRestock = state.filaments
-                .filter(f => (Number(f.remainingWeight) || 0) <= (Number(f.lowThreshold) ?? 200))
-                .sort((a, b) => (Number(a.remainingWeight) || 0) - (Number(b.remainingWeight) || 0));
-
-            if (needRestock.length === 0) {
-                body.innerHTML = `
-                <div class="py-8 text-center">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
-                        <i data-lucide="check-circle-2" class="w-6 h-6"></i>
-                    </div>
-                    <p class="text-sm font-bold text-slate-900">目前所有耗材庫存皆充足！</p>
-                </div>`;
-            } else {
-                body.innerHTML = needRestock.map(item => {
-                    const status = getFilamentStatus(item);
-                    return `
-                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border ${status === 'empty' ? 'border-rose-200 bg-rose-50/30' : 'border-amber-200 bg-amber-50/30'}">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-8 h-8 rounded-full spool-swatch shrink-0" style="background-color: ${escapeHtml(item.colorHex)}"></div>
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-2">
-                                    <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.colorName)}</span>
-                                    ${getStatusBadgeHtml(status)}
-                                </div>
-                                <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.brand)} · ${escapeHtml(item.material)} (${escapeHtml(item.diameter)}) · 剩餘 <strong>${item.remainingWeight}g</strong></div>
-                            </div>
-                        </div>
-                    </div>`;
-                }).join('');
-            }
-            if (window.lucide) lucide.createIcons();
-        }
-
         // ==========================================
-        // 6. Modal 控制與匯入匯出
+        // 6. Modal 控制與表單即時計算
         // ==========================================
         function closeAllModals() {
-            ['modal-filament', 'modal-adjust', 'modal-restock', 'modal-cloud', 'modal-delete'].forEach(id => {
+            ['modal-filament', 'modal-deduct', 'modal-restock-in', 'modal-cloud', 'modal-delete'].forEach(id => {
                 document.getElementById(id).classList.add('hidden');
             });
+        }
+
+        function updateFormStockSummary() {
+            const totalW = Math.max(1, Number(document.getElementById('field-totalWeight').value) || 1000);
+            const unopened = Math.max(0, Math.floor(Number(document.getElementById('field-unopenedCount').value) || 0));
+            const opened = Math.max(0, Math.floor(Number(document.getElementById('field-openedCount').value) || 0));
+            const openedRem = Math.max(0, Number(document.getElementById('field-openedRemainingWeight').value) || 0);
+            const totalRem = (unopened * totalW) + openedRem;
+            document.getElementById('form-stock-summary').textContent =
+                `總計：${unopened} 捲全新 + ${opened} 捲已拆 = 總剩餘 ${formatNumber(totalRem)}g (${(totalRem / 1000).toFixed(2)} kg)`;
         }
 
         function openFilamentModal(item = null) {
@@ -1265,35 +1407,64 @@
             if (item) {
                 title.textContent = '編輯耗材資料';
                 document.getElementById('field-id').value = item.id;
-                document.getElementById('field-colorName').value = item.colorName || '';
-                document.getElementById('field-colorHex').value = item.colorHex || '#1e293b';
-                document.getElementById('field-colorHexText').value = (item.colorHex || '#1e293b').toUpperCase();
-                document.getElementById('field-material').value = item.material || 'PLA';
-                document.getElementById('field-brand').value = item.brand || '';
-                document.getElementById('field-diameter').value = item.diameter || '1.75mm';
-                document.getElementById('field-location').value = item.location || '';
-                document.getElementById('field-totalWeight').value = item.totalWeight ?? 1000;
-                document.getElementById('field-remainingWeight').value = item.remainingWeight ?? 1000;
-                document.getElementById('field-lowThreshold').value = item.lowThreshold ?? 200;
-                document.getElementById('field-notes').value = item.notes || '';
+                document.getElementById('field-colorName').value = item.colorName;
+                document.getElementById('field-colorHex').value = item.colorHex;
+                document.getElementById('field-colorHexText').value = item.colorHex.toUpperCase();
+                document.getElementById('field-material').value = item.material;
+                document.getElementById('field-brand').value = item.brand;
+                document.getElementById('field-diameter').value = item.diameter;
+                document.getElementById('field-location').value = item.location === '未指定' ? '' : item.location;
+                document.getElementById('field-totalWeight').value = item.totalWeight;
+                document.getElementById('field-purchaseDate').value = item.purchaseDate;
+                document.getElementById('field-unopenedCount').value = item.unopenedCount;
+                document.getElementById('field-openedCount').value = item.openedCount;
+                document.getElementById('field-openedRemainingWeight').value = item.openedRemainingWeight;
+                document.getElementById('field-lowThreshold').value = item.lowThreshold;
+                document.getElementById('field-notes').value = item.notes;
             } else {
                 title.textContent = '新增耗材';
                 document.getElementById('field-id').value = '';
                 document.getElementById('field-colorHex').value = '#1e293b';
                 document.getElementById('field-colorHexText').value = '#1E293B';
+                document.getElementById('field-totalWeight').value = 1000;
+                document.getElementById('field-purchaseDate').value = getTodayStr();
+                document.getElementById('field-unopenedCount').value = 1;
+                document.getElementById('field-openedCount').value = 0;
+                document.getElementById('field-openedRemainingWeight').value = 0;
+                document.getElementById('field-lowThreshold').value = 500;
             }
+            updateFormStockSummary();
             document.getElementById('modal-filament').classList.remove('hidden');
         }
 
-        function openAdjustModal(item) {
-            document.getElementById('form-adjust').reset();
-            document.getElementById('adjust-id').value = item.id;
-            document.getElementById('adjust-swatch').style.backgroundColor = item.colorHex;
-            document.getElementById('adjust-title').textContent = `${item.colorName} (${item.brand} ${item.material})`;
-            document.getElementById('adjust-current').textContent = `目前剩餘：${item.remainingWeight}g / ${item.totalWeight}g`;
-            document.getElementById('adjust-operator').value = state.operatorName || '';
-            document.getElementById('modal-adjust').classList.remove('hidden');
-            setTimeout(() => document.getElementById('adjust-delta').focus(), 50);
+        function openDeductModal(item) {
+            document.getElementById('form-deduct').reset();
+            document.getElementById('deduct-id').value = item.id;
+            document.getElementById('deduct-swatch').style.backgroundColor = item.colorHex;
+            document.getElementById('deduct-title').textContent = `${item.colorName} (${item.brand} ${item.material})`;
+            document.getElementById('deduct-current').textContent = `全新 ${item.unopenedCount} 捲 · 已拆 ${item.openedCount} 捲（已拆剩餘 ${formatNumber(item.openedRemainingWeight)}g）`;
+            document.getElementById('deduct-operator').value = state.operatorName || '';
+
+            const autoBox = document.getElementById('deduct-auto-open-box');
+            if (item.openedCount === 0 && item.openedRemainingWeight === 0 && item.unopenedCount > 0) {
+                autoBox.classList.remove('hidden');
+                document.getElementById('deduct-auto-open-check').checked = true;
+            } else {
+                autoBox.classList.add('hidden');
+            }
+            document.getElementById('modal-deduct').classList.remove('hidden');
+            setTimeout(() => document.getElementById('deduct-grams').focus(), 50);
+        }
+
+        function openRestockInModal(item) {
+            document.getElementById('form-restock-in').reset();
+            document.getElementById('restock-in-id').value = item.id;
+            document.getElementById('restock-in-swatch').style.backgroundColor = item.colorHex;
+            document.getElementById('restock-in-title').textContent = `${item.colorName} (${item.brand} ${item.material})`;
+            document.getElementById('restock-in-current').textContent = `目前全新未拆：${item.unopenedCount} 捲（單捲 ${item.totalWeight}g）`;
+            document.getElementById('restock-in-count').value = 1;
+            document.getElementById('restock-in-date').value = getTodayStr();
+            document.getElementById('modal-restock-in').classList.remove('hidden');
         }
 
         function openCloudModal() {
@@ -1305,17 +1476,14 @@
 
         function copyShoppingList() {
             const list = state.filaments
-                .filter(f => (Number(f.remainingWeight) || 0) <= (Number(f.lowThreshold) ?? 200))
-                .sort((a, b) => (Number(a.remainingWeight) || 0) - (Number(b.remainingWeight) || 0));
+                .filter(f => f.remainingWeight <= f.lowThreshold)
+                .sort((a, b) => a.remainingWeight - b.remainingWeight);
 
-            if (list.length === 0) {
-                showToast('目前沒有需要補貨的耗材！', 'warning');
-                return;
-            }
+            if (list.length === 0) return showToast('目前沒有需要補貨的耗材！', 'warning');
             const dateStr = new Date().toLocaleDateString('zh-TW');
             const lines = [`📦 3D 列印耗材待補貨清單 (${dateStr})`, '------------------------'];
             list.forEach((item, idx) => {
-                const tag = (Number(item.remainingWeight) || 0) <= 0 ? '[已用完]' : `[僅剩 ${item.remainingWeight}g]`;
+                const tag = item.remainingWeight <= 0 ? '[已用完]' : `[總剩餘 ${item.remainingWeight}g]`;
                 lines.push(`${idx + 1}. ${tag} ${item.brand} ${item.material} - ${item.colorName} (${item.diameter})`);
             });
             lines.push('------------------------');
@@ -1335,24 +1503,30 @@
             URL.revokeObjectURL(url);
         }
 
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const isActive = btn.dataset.tab === tabName;
+                btn.className = isActive
+                    ? 'tab-btn whitespace-nowrap py-3 px-1 border-b-2 font-semibold text-sm flex items-center gap-2 border-indigo-600 text-indigo-600'
+                    : 'tab-btn whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300';
+            });
+            document.getElementById('view-inventory').classList.toggle('hidden', tabName !== 'inventory');
+            document.getElementById('view-restock').classList.toggle('hidden', tabName !== 'restock');
+            document.getElementById('view-logs').classList.toggle('hidden', tabName !== 'logs');
+            if (window.lucide) lucide.createIcons();
+        }
+
         // ==========================================
-        // 7. 事件綁定與初始化
+        // 7. 事件綁定與啟動
         // ==========================================
         function bindEvents() {
-            // 導覽列按鈕
             document.getElementById('btn-status-badge').addEventListener('click', openCloudModal);
             document.getElementById('btn-open-cloud').addEventListener('click', openCloudModal);
             document.getElementById('btn-manual-sync').addEventListener('click', () => fetchFromCloud(state.gasUrl, false));
             document.getElementById('btn-open-add').addEventListener('click', () => openFilamentModal());
             document.getElementById('btn-empty-add').addEventListener('click', () => openFilamentModal());
-            document.getElementById('btn-open-restock').addEventListener('click', () => {
-                renderRestockModal();
-                document.getElementById('modal-restock').classList.remove('hidden');
-            });
-            document.getElementById('btn-banner-restock').addEventListener('click', () => {
-                renderRestockModal();
-                document.getElementById('modal-restock').classList.remove('hidden');
-            });
+            document.getElementById('btn-banner-restock').addEventListener('click', () => switchTab('restock'));
             document.getElementById('btn-banner-filter-low').addEventListener('click', () => {
                 state.selectedStatus = 'low';
                 document.getElementById('filter-status').value = 'low';
@@ -1361,7 +1535,6 @@
                 if (window.lucide) lucide.createIcons();
             });
 
-            // 分頁切換
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 btn.addEventListener('click', () => switchTab(btn.dataset.tab));
             });
@@ -1401,20 +1574,14 @@
                 if (window.lucide) lucide.createIcons();
             });
 
-            // 載入範例資料
+            // 範例資料
             const handleLoadSample = async () => {
-                const now = new Date().toISOString();
-                const log = {
-                    id: generateId('log'),
-                    timestamp: now,
-                    filamentId: 'sample',
-                    filamentLabel: '系統範例資料 (6 捲)',
-                    action: '新增',
-                    delta: 0,
-                    operator: state.operatorName || '系統',
-                    note: '載入範例耗材資料'
-                };
-                await replaceAllData(JSON.parse(JSON.stringify(SAMPLE_FILAMENTS)), [log, ...state.logs], '已載入 6 捲範例資料！');
+                state.filaments = getSampleFilaments();
+                pushLog('系統範例資料 (5 項)', 'sample', '新增', 0, '載入新版範例資料');
+                saveLocalCache();
+                renderAll();
+                await syncToCloud();
+                showToast('已載入範例資料！');
             };
             document.getElementById('btn-toolbar-sample').addEventListener('click', handleLoadSample);
             document.getElementById('btn-empty-sample').addEventListener('click', handleLoadSample);
@@ -1422,43 +1589,44 @@
             // 匯出 CSV / JSON 與匯入 JSON
             document.getElementById('btn-export-csv').addEventListener('click', () => {
                 if (state.filaments.length === 0) return showToast('目前沒有資料可匯出', 'warning');
-                const headers = ['品牌', '材質', '顏色名稱', '色碼', '線徑', '滿捲重量(g)', '剩餘重量(g)', '警戒值(g)', '存放位置', '備註'];
+                const headers = ['品牌', '材質', '顏色名稱', '色碼', '線徑', '單捲重量(g)', '全新未拆(捲)', '已拆用(捲)', '已拆剩餘(g)', '總剩餘(g)', '警戒值(g)', '存放位置', '新進日期', '備註'];
                 const rows = state.filaments.map(f => [
                     f.brand, f.material, f.colorName, f.colorHex, f.diameter,
-                    f.totalWeight, f.remainingWeight, f.lowThreshold, f.location, f.notes
+                    f.totalWeight, f.unopenedCount, f.openedCount, f.openedRemainingWeight,
+                    f.remainingWeight, f.lowThreshold, f.location, f.purchaseDate, f.notes
                 ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
-                downloadFile('\uFEFF' + [headers.join(','), ...rows].join('\n'), `3D耗材庫存_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8;');
+                downloadFile('\uFEFF' + [headers.join(','), ...rows].join('\n'), `3D耗材庫存_${getTodayStr()}.csv`, 'text/csv;charset=utf-8;');
                 showToast('已匯出 CSV 表格！');
             });
 
             document.getElementById('btn-export-json').addEventListener('click', () => {
                 const str = JSON.stringify({ exportedAt: new Date().toISOString(), filaments: state.filaments, logs: state.logs }, null, 2);
-                downloadFile(str, `3D耗材備份_${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+                downloadFile(str, `3D耗材備份_${getTodayStr()}.json`, 'application/json');
                 showToast('已匯出 JSON 備份！');
             });
 
-            document.getElementById('btn-import-json').addEventListener('click', () => {
-                document.getElementById('input-import-json').click();
-            });
-
+            document.getElementById('btn-import-json').addEventListener('click', () => document.getElementById('input-import-json').click());
             document.getElementById('input-import-json').addEventListener('change', async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
                 try {
-                    const text = await file.text();
-                    const parsed = JSON.parse(text);
+                    const parsed = JSON.parse(await file.text());
                     if (!Array.isArray(parsed.filaments)) throw new Error('JSON 格式不正確');
-                    await replaceAllData(parsed.filaments, Array.isArray(parsed.logs) ? parsed.logs : [], `已成功匯入 ${parsed.filaments.length} 筆耗材資料！`);
+                    state.filaments = parsed.filaments.map(normalizeFilament);
+                    state.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+                    saveLocalCache();
+                    renderAll();
+                    await syncToCloud();
+                    showToast(`已成功匯入 ${state.filaments.length} 筆耗材資料！`);
                 } catch (err) {
                     showToast(`匯入失敗：${err.message}`, 'error');
                 }
                 e.target.value = '';
             });
 
-            // 複製採購清單
             document.getElementById('btn-copy-shopping-list').addEventListener('click', copyShoppingList);
 
-            // 色碼雙向同步
+            // 表單連動與快速按鈕
             const colorInput = document.getElementById('field-colorHex');
             const colorText = document.getElementById('field-colorHexText');
             colorInput.addEventListener('input', () => { colorText.value = colorInput.value.toUpperCase(); });
@@ -1466,10 +1634,32 @@
                 if (/^#[0-9A-Fa-f]{6}$/.test(colorText.value)) colorInput.value = colorText.value;
             });
 
+            document.querySelectorAll('.btn-add-unopened').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const el = document.getElementById('field-unopenedCount');
+                    el.value = (Number(el.value) || 0) + Number(btn.dataset.addUnopened);
+                    updateFormStockSummary();
+                });
+            });
+
+            document.getElementById('field-openedCount').addEventListener('input', () => {
+                const opened = Math.max(0, Math.floor(Number(document.getElementById('field-openedCount').value) || 0));
+                const remEl = document.getElementById('field-openedRemainingWeight');
+                const totalW = Math.max(1, Number(document.getElementById('field-totalWeight').value) || 1000);
+                if (opened > 0 && (Number(remEl.value) || 0) === 0) {
+                    remEl.value = opened * totalW;
+                }
+                updateFormStockSummary();
+            });
+
+            ['field-totalWeight', 'field-unopenedCount', 'field-openedRemainingWeight'].forEach(id => {
+                document.getElementById(id).addEventListener('input', updateFormStockSummary);
+            });
+
             // 關閉 Modal
             document.querySelectorAll('.close-modal').forEach(btn => btn.addEventListener('click', closeAllModals));
 
-            // 新增 / 編輯表單
+            // 新增 / 編輯提交
             document.getElementById('form-filament').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const id = document.getElementById('field-id').value || null;
@@ -1482,26 +1672,49 @@
                     diameter: document.getElementById('field-diameter').value,
                     location: document.getElementById('field-location').value,
                     totalWeight: document.getElementById('field-totalWeight').value,
-                    remainingWeight: document.getElementById('field-remainingWeight').value,
+                    purchaseDate: document.getElementById('field-purchaseDate').value,
+                    unopenedCount: document.getElementById('field-unopenedCount').value,
+                    openedCount: document.getElementById('field-openedCount').value,
+                    openedRemainingWeight: document.getElementById('field-openedRemainingWeight').value,
                     lowThreshold: document.getElementById('field-lowThreshold').value,
                     notes: document.getElementById('field-notes').value
                 }, Boolean(id));
                 closeAllModals();
             });
 
-            // 扣重 / 補貨表單
-            document.querySelectorAll('.quick-delta-btn').forEach(btn => {
+            // 扣重表單
+            document.querySelectorAll('.quick-deduct-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    document.getElementById('adjust-delta').value = btn.dataset.delta;
+                    document.getElementById('deduct-grams').value = btn.dataset.deduct;
                 });
             });
-            document.getElementById('form-adjust').addEventListener('submit', async (e) => {
+            document.getElementById('form-deduct').addEventListener('submit', async (e) => {
                 e.preventDefault();
-                const id = document.getElementById('adjust-id').value;
-                const delta = document.getElementById('adjust-delta').value;
-                const operator = document.getElementById('adjust-operator').value;
-                const note = document.getElementById('adjust-note').value;
-                await adjustWeight(id, delta, operator, note);
+                await deductWeight(
+                    document.getElementById('deduct-id').value,
+                    document.getElementById('deduct-grams').value,
+                    document.getElementById('deduct-auto-open-check').checked,
+                    document.getElementById('deduct-operator').value,
+                    document.getElementById('deduct-note').value
+                );
+                closeAllModals();
+            });
+
+            // 進貨表單
+            document.querySelectorAll('.btn-restock-quick').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const el = document.getElementById('restock-in-count');
+                    el.value = (Number(el.value) || 0) + Number(btn.dataset.restockAdd);
+                });
+            });
+            document.getElementById('form-restock-in').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                await restockIn(
+                    document.getElementById('restock-in-id').value,
+                    document.getElementById('restock-in-count').value,
+                    document.getElementById('restock-in-date').value,
+                    document.getElementById('restock-in-note').value
+                );
                 closeAllModals();
             });
 
@@ -1514,21 +1727,25 @@
                 }
             });
 
-            // 卡片事件委派
-            document.getElementById('inventory-card-grid').addEventListener('click', (e) => {
+            // 卡片與待補貨分頁事件委派
+            const handleItemAction = (e) => {
                 const btn = e.target.closest('button[data-action]');
                 if (!btn) return;
                 const item = state.filaments.find(f => f.id === btn.dataset.id);
                 if (!item) return;
 
-                if (btn.dataset.action === 'adjust') openAdjustModal(item);
+                if (btn.dataset.action === 'deduct') openDeductModal(item);
+                else if (btn.dataset.action === 'open-spool') openNewSpool(item.id);
+                else if (btn.dataset.action === 'restock-in') openRestockInModal(item);
                 else if (btn.dataset.action === 'edit') openFilamentModal(item);
                 else if (btn.dataset.action === 'delete') {
                     state.deleteTargetId = item.id;
                     document.getElementById('delete-target-name').textContent = `確定要刪除「${item.brand} ${item.material} - ${item.colorName}」嗎？`;
                     document.getElementById('modal-delete').classList.remove('hidden');
                 }
-            });
+            };
+            document.getElementById('inventory-card-grid').addEventListener('click', handleItemAction);
+            document.getElementById('restock-list-container').addEventListener('click', handleItemAction);
 
             // 雲端設定按鈕
             document.getElementById('btn-cloud-save-test').addEventListener('click', async () => {
@@ -1536,28 +1753,24 @@
                 const op = document.getElementById('cloud-operator-name').value.trim();
                 state.operatorName = op;
                 localStorage.setItem(STORAGE_KEYS.OPERATOR, op);
-
-                if (!url) {
-                    showToast('請輸入 Google Apps Script 網址', 'warning');
-                    return;
-                }
+                if (!url) return showToast('請輸入 Google Apps Script 網址', 'warning');
                 state.gasUrl = url;
                 localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
                 await fetchFromCloud(url, false);
             });
 
+            document.getElementById('btn-cloud-resync').addEventListener('click', async () => {
+                if (!state.gasUrl) return showToast('尚未設定雲端網址', 'warning');
+                await fetchFromCloud(state.gasUrl, false);
+            });
+
             document.getElementById('btn-cloud-upload-local').addEventListener('click', async () => {
                 const url = document.getElementById('cloud-gas-url').value.trim();
-                if (!url) return showToast('請先輸入並測試 Google Apps Script 網址', 'warning');
+                if (!url) return showToast('請先輸入 Google Apps Script 網址', 'warning');
                 state.gasUrl = url;
                 state.isConnected = true;
                 localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
-
-                const ok = await postToCloud({
-                    action: 'replaceAll',
-                    filaments: state.filaments,
-                    logs: state.logs
-                });
+                const ok = await syncToCloud();
                 if (ok) showToast('已將本機資料完整上傳至 Google 試算表！');
             });
 
@@ -1578,19 +1791,6 @@
             });
         }
 
-        function switchTab(tabName) {
-            state.activeTab = tabName;
-            document.querySelectorAll('.tab-btn').forEach(btn => {
-                const isActive = btn.dataset.tab === tabName;
-                btn.className = isActive
-                    ? 'tab-btn whitespace-nowrap py-3 px-1 border-b-2 font-semibold text-sm flex items-center gap-2 border-indigo-600 text-indigo-600'
-                    : 'tab-btn whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300';
-            });
-            document.getElementById('view-inventory').classList.toggle('hidden', tabName !== 'inventory');
-            document.getElementById('view-logs').classList.toggle('hidden', tabName !== 'logs');
-            if (window.lucide) lucide.createIcons();
-        }
-
         // 啟動初始化
         window.addEventListener('DOMContentLoaded', async () => {
             bindEvents();
@@ -1599,7 +1799,6 @@
             state.operatorName = localStorage.getItem(STORAGE_KEYS.OPERATOR) || '';
             state.gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || '';
 
-            // 檢查網址參數 ?api=ENCODED_GAS_URL
             try {
                 const params = new URLSearchParams(window.location.search);
                 const apiParam = params.get('api');
