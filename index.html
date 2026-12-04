@@ -111,6 +111,25 @@
             </div>
         </div>
 
+        <!-- 重複品項偵測與一鍵整合橫幅 -->
+        <div id="duplicate-banner" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+            <div class="flex items-start sm:items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="merge" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h2 class="text-sm font-bold text-indigo-950">偵測到重複的耗材品項</h2>
+                    <p id="duplicate-banner-text" class="text-sm text-indigo-800 mt-0.5"></p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btn-open-merge-modal" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-colors">
+                    <i data-lucide="git-merge" class="w-4 h-4"></i>
+                    <span id="btn-merge-label">一鍵整合重複品項</span>
+                </button>
+            </div>
+        </div>
+
         <!-- 儀表板統計卡片 (4張) -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <!-- 1. 全新未拆總捲數 -->
@@ -354,7 +373,16 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">品牌 *</label>
-                        <input id="field-brand" type="text" required placeholder="例如：啟龐、Bambu Lab、eSUN" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <div class="relative">
+                            <input id="field-brand" type="text" required autocomplete="off" placeholder="點選或輸入新品牌（例如：啟龐、R3D）" class="w-full pl-3.5 pr-9 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button id="btn-brand-dropdown-toggle" type="button" title="展開已記憶的品牌" class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-indigo-600 rounded-lg transition-colors">
+                                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                            </button>
+                            <!-- 品牌下拉選單清單 -->
+                            <div id="brand-dropdown-list" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-44 overflow-y-auto z-20 py-1"></div>
+                        </div>
+                        <!-- 常用品牌快捷膠囊 -->
+                        <div id="brand-quick-pills" class="flex flex-wrap gap-1.5 mt-2"></div>
                     </div>
                 </div>
 
@@ -429,6 +457,14 @@
                     <textarea id="field-notes" rows="2" placeholder="例如：噴頭 210°C / 熱床 60°C，使用前建議烘乾" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
                 </div>
 
+                <!-- 新增時自動合併選項（僅新增模式顯示） -->
+                <div id="auto-merge-container" class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100">
+                    <label class="flex items-center gap-2.5 text-xs font-semibold text-indigo-900 cursor-pointer select-none">
+                        <input id="field-autoMerge" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 border-indigo-300 focus:ring-indigo-500">
+                        <span>若已有相同顏色、材質、品牌與線徑，自動合併數量</span>
+                    </label>
+                </div>
+
                 <div class="pt-2 flex items-center justify-end gap-2">
                     <button type="button" class="close-modal px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">取消</button>
                     <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm">儲存耗材</button>
@@ -448,6 +484,7 @@
             </div>
             <form id="form-deduct" class="p-6 space-y-4">
                 <input type="hidden" id="deduct-id">
+
                 <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
                     <div id="deduct-swatch" class="w-10 h-10 rounded-full spool-swatch shrink-0"></div>
                     <div class="min-w-0">
@@ -456,42 +493,25 @@
                     </div>
                 </div>
 
-                <!-- 若已拆用為 0 但有全新未拆時的自動拆封提示 -->
-                <div id="deduct-auto-open-box" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
-                    <div class="flex items-start gap-2 text-xs text-amber-900">
-                        <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
-                        <span>目前「已拆用」為 0 捲，但還有全新未拆庫存。</span>
-                    </div>
-                    <label class="flex items-center gap-2 text-xs font-semibold text-amber-950 cursor-pointer">
-                        <input id="deduct-auto-open-check" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500">
-                        <span>自動拆封 1 捲全新線材並執行扣重</span>
-                    </label>
+                <div id="deduct-auto-open-hint" class="hidden p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-800 flex items-start gap-2">
+                    <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-sky-600"></i>
+                    <span>目前沒有已拆用的線材，扣重時系統將自動幫您「拆封 1 捲全新線材」再扣除本次用量。</span>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-2">快捷扣重</label>
-                    <div class="grid grid-cols-4 gap-2">
-                        <button type="button" data-deduct="25" class="quick-deduct-btn py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">-25g</button>
-                        <button type="button" data-deduct="50" class="quick-deduct-btn py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">-50g</button>
-                        <button type="button" data-deduct="100" class="quick-deduct-btn py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">-100g</button>
-                        <button type="button" data-deduct="250" class="quick-deduct-btn py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">-250g</button>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">本次列印消耗重量 (g) *</label>
+                    <input id="deduct-amount" type="number" min="1" step="1" required placeholder="請輸入切片軟體顯示的克數" class="w-full px-3.5 py-2.5 text-base font-semibold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div class="grid grid-cols-4 gap-2 mt-2">
+                        <button type="button" data-deduct-val="25" class="btn-deduct-quick py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg">-25g</button>
+                        <button type="button" data-deduct-val="50" class="btn-deduct-quick py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg">-50g</button>
+                        <button type="button" data-deduct-val="100" class="btn-deduct-quick py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg">-100g</button>
+                        <button type="button" data-deduct-val="250" class="btn-deduct-quick py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg">-250g</button>
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">本次消耗克數 (g) *</label>
-                    <input id="deduct-grams" type="number" min="1" step="1" required placeholder="例如：85" class="w-full px-3.5 py-2.5 text-base font-semibold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">操作者姓名</label>
-                        <input id="deduct-operator" type="text" placeholder="例如：阿明" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">用途備註</label>
-                        <input id="deduct-note" type="text" placeholder="例如：列印客戶外殼" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">列印項目 / 備註</label>
+                    <input id="deduct-note" type="text" placeholder="例如：客製外殼 V2、測試件" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
 
                 <div class="pt-2 flex items-center justify-end gap-2">
@@ -639,6 +659,33 @@
         </div>
     </div>
 
+    <!-- ==================== Modal：一鍵整合重複品項確認 ==================== -->
+    <div id="modal-merge-duplicates" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <i data-lucide="git-merge" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900">確認整合重複品項</h3>
+                </div>
+                <button type="button" class="close-modal p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-3">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    系統將把以下相同「顏色、材質、品牌與線徑」的卡片合併為單一項目，自動累加全新未拆捲數、已拆用捲數與剩餘重量，並保留最新進貨日期與已設定的色票／存放位置：
+                </p>
+                <div id="merge-preview-list" class="space-y-2"></div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-2 bg-slate-50/50">
+                <button type="button" class="close-modal px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">取消</button>
+                <button id="btn-confirm-merge" type="button" class="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm">確認整合並同步</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast 通知容器 -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
@@ -650,7 +697,8 @@
         const STORAGE_KEYS = {
             GAS_URL: 'filament_gas_url',
             OPERATOR: 'filament_operator_name',
-            LOCAL_DATA: 'filament_local_data'
+            LOCAL_DATA: 'filament_local_data',
+            BRAND_HISTORY: 'filament_brand_history'
         };
 
         const MATERIALS = ['全部', 'PLA', 'PETG', 'ABS', 'ASA', 'TPU', '光固化樹脂', 'PA 尼龍', '其他'];
@@ -658,183 +706,250 @@
         const state = {
             filaments: [],
             logs: [],
-            gasUrl: '',
-            operatorName: '',
-            isConnected: false,
-            isSyncing: false,
-            lastSyncTime: null,
             activeTab: 'inventory',
             searchQuery: '',
-            selectedMaterial: '全部',
-            selectedStatus: 'all',
+            filterMaterial: '全部',
+            filterStatus: 'all',
             sortBy: 'weight-asc',
-            deleteTargetId: null
+            gasUrl: '',
+            operatorName: '',
+            cloudConnected: false,
+            isSyncing: false,
+            lastSyncTime: null,
+            pendingDeleteId: null
         };
-
-        function getTodayStr() {
-            const d = new Date();
-            const pad = n => String(n).padStart(2, '0');
-            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-        }
-
-        // 向下相容資料正規化：將舊版資料平滑轉換為新版欄位
-        function normalizeFilament(raw) {
-            const totalWeight = Math.max(1, Number(raw.totalWeight) || 1000);
-            const hasNewFields = raw.unopenedCount !== undefined && raw.openedCount !== undefined && raw.openedRemainingWeight !== undefined;
-
-            let unopenedCount = 0;
-            let openedCount = 0;
-            let openedRemainingWeight = 0;
-
-            if (hasNewFields && raw.unopenedCount !== '' && raw.openedCount !== '') {
-                unopenedCount = Math.max(0, Math.floor(Number(raw.unopenedCount) || 0));
-                openedCount = Math.max(0, Math.floor(Number(raw.openedCount) || 0));
-                openedRemainingWeight = Math.max(0, Number(raw.openedRemainingWeight) || 0);
-            } else {
-                // 舊資料相容轉換
-                const oldRem = Math.max(0, Number(raw.remainingWeight) || 0);
-                if (oldRem > 0) {
-                    unopenedCount = 0;
-                    openedCount = 1;
-                    openedRemainingWeight = oldRem;
-                }
-            }
-
-            const remainingWeight = (unopenedCount * totalWeight) + openedRemainingWeight;
-            const purchaseDate = raw.purchaseDate && /^\d{4}-\d{2}-\d{2}/.test(String(raw.purchaseDate))
-                ? String(raw.purchaseDate).slice(0, 10)
-                : (raw.updatedAt ? String(raw.updatedAt).slice(0, 10) : getTodayStr());
-
-            return {
-                id: raw.id || generateId('fil'),
-                brand: String(raw.brand || '').trim(),
-                material: String(raw.material || 'PLA'),
-                colorName: String(raw.colorName || '').trim(),
-                colorHex: String(raw.colorHex || '#1e293b'),
-                totalWeight,
-                unopenedCount,
-                openedCount,
-                openedRemainingWeight,
-                remainingWeight,
-                lowThreshold: Math.max(0, Number(raw.lowThreshold ?? 500)),
-                diameter: String(raw.diameter || '1.75mm'),
-                location: String(raw.location || '未指定').trim() || '未指定',
-                purchaseDate,
-                notes: String(raw.notes || '').trim(),
-                updatedAt: raw.updatedAt || new Date().toISOString()
-            };
-        }
-
-        function getSampleFilaments() {
-            const today = getTodayStr();
-            return [
-                normalizeFilament({
-                    id: 'sample-1', brand: '啟龐', material: 'PLA', colorName: '消光黑', colorHex: '#262626',
-                    totalWeight: 1000, unopenedCount: 4, openedCount: 1, openedRemainingWeight: 650,
-                    lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 A1', purchaseDate: today,
-                    notes: '噴頭 215°C / 熱床 60°C，主力常用色'
-                }),
-                normalizeFilament({
-                    id: 'sample-2', brand: 'Bambu Lab', material: 'PLA', colorName: '骨白色 (Bone White)', colorHex: '#E8E3D5',
-                    totalWeight: 1000, unopenedCount: 0, openedCount: 1, openedRemainingWeight: 280,
-                    lowThreshold: 500, diameter: '1.75mm', location: 'AMS 插槽 2', purchaseDate: '2026-11-18',
-                    notes: '低庫存記得補 3 捲'
-                }),
-                normalizeFilament({
-                    id: 'sample-3', brand: 'Polymaker', material: 'PETG', colorName: '透明藍', colorHex: '#0284C7',
-                    totalWeight: 1000, unopenedCount: 2, openedCount: 1, openedRemainingWeight: 820,
-                    lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 A2', purchaseDate: '2026-11-25',
-                    notes: '列印前建議烘乾 4 小時'
-                }),
-                normalizeFilament({
-                    id: 'sample-4', brand: 'eSUN', material: 'PLA', colorName: '銀河灰', colorHex: '#475569',
-                    totalWeight: 1000, unopenedCount: 0, openedCount: 0, openedRemainingWeight: 0,
-                    lowThreshold: 500, diameter: '1.75mm', location: '空軸回收區', purchaseDate: '2026-10-05',
-                    notes: '已用完待補貨'
-                }),
-                normalizeFilament({
-                    id: 'sample-5', brand: 'Anycubic', material: '光固化樹脂', colorName: '標準灰', colorHex: '#94A3B8',
-                    totalWeight: 1000, unopenedCount: 1, openedCount: 1, openedRemainingWeight: 350,
-                    lowThreshold: 500, diameter: '光固化樹脂', location: '暗房櫃 B1', purchaseDate: '2026-11-30',
-                    notes: '曝光 2.5s，使用前充分搖勻'
-                })
-            ];
-        }
 
         // ==========================================
         // 2. 工具函式
         // ==========================================
-        function generateId(prefix = 'id') {
-            return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        function getTodayStr() {
+            const d = new Date();
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
         }
 
         function escapeHtml(str) {
-            if (str === null || str === undefined) return '';
-            return String(str)
-                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-        }
-
-        function formatDateTime(isoStr) {
-            if (!isoStr) return '-';
-            const d = new Date(isoStr);
-            if (isNaN(d.getTime())) return isoStr;
-            const pad = n => String(n).padStart(2, '0');
-            return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            return String(str === null || str === undefined ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
         function formatNumber(n) {
             return Number(n || 0).toLocaleString('zh-TW');
         }
 
+        function formatDateTime(iso) {
+            if (!iso) return '-';
+            try {
+                const d = new Date(iso);
+                if (isNaN(d.getTime())) return String(iso);
+                return d.toLocaleString('zh-TW', {
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false
+                });
+            } catch (e) {
+                return String(iso);
+            }
+        }
+
+        /**
+         * 資料正規化：確保舊版資料平滑相容新版捲數欄位
+         */
+        function normalizeFilament(raw) {
+            const totalWeight = Math.max(1, Number(raw.totalWeight) || 1000);
+            let unopenedCount = Number(raw.unopenedCount);
+            let openedCount = Number(raw.openedCount);
+            let openedRemainingWeight = Number(raw.openedRemainingWeight);
+
+            const hasNewFields = raw.unopenedCount !== undefined && raw.unopenedCount !== '' && !isNaN(unopenedCount);
+
+            if (!hasNewFields) {
+                // 舊版資料轉換
+                const legacyRem = Math.max(0, Number(raw.remainingWeight) || 0);
+                if (legacyRem === 0) {
+                    unopenedCount = 0;
+                    openedCount = 0;
+                    openedRemainingWeight = 0;
+                } else if (legacyRem >= totalWeight && legacyRem % totalWeight === 0) {
+                    unopenedCount = Math.floor(legacyRem / totalWeight);
+                    openedCount = 0;
+                    openedRemainingWeight = 0;
+                } else {
+                    unopenedCount = Math.floor(legacyRem / totalWeight);
+                    openedRemainingWeight = legacyRem % totalWeight;
+                    openedCount = openedRemainingWeight > 0 ? 1 : 0;
+                }
+            } else {
+                unopenedCount = Math.max(0, Math.floor(unopenedCount || 0));
+                openedCount = Math.max(0, Math.floor(openedCount || 0));
+                openedRemainingWeight = Math.max(0, Math.round(openedRemainingWeight || 0));
+                if (openedCount === 0) openedRemainingWeight = 0;
+            }
+
+            const remainingWeight = (unopenedCount * totalWeight) + openedRemainingWeight;
+
+            return {
+                id: raw.id || ('fil-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+                brand: String(raw.brand || '未分類').trim(),
+                material: String(raw.material || 'PLA').trim(),
+                colorName: String(raw.colorName || '未命名').trim(),
+                colorHex: /^#[0-9a-fA-F]{6}$/.test(String(raw.colorHex || '')) ? String(raw.colorHex) : '#1e293b',
+                totalWeight,
+                unopenedCount,
+                openedCount,
+                openedRemainingWeight,
+                remainingWeight,
+                lowThreshold: Math.max(0, Number(raw.lowThreshold !== undefined && raw.lowThreshold !== '' ? raw.lowThreshold : 500)),
+                diameter: String(raw.diameter || '1.75mm').trim(),
+                location: String(raw.location || '').trim() || '未指定',
+                purchaseDate: String(raw.purchaseDate || '').trim() || getTodayStr(),
+                notes: String(raw.notes || '').trim(),
+                updatedAt: raw.updatedAt || new Date().toISOString()
+            };
+        }
+
         function getFilamentStatus(item) {
             const rem = Number(item.remainingWeight) || 0;
-            const thresh = Number(item.lowThreshold) ?? 500;
+            const thresh = Number(item.lowThreshold !== undefined ? item.lowThreshold : 500);
             if (rem <= 0) return 'empty';
             if (rem <= thresh) return 'low';
             return 'ok';
         }
 
+        // 產生耗材比對鍵值（忽略前後空白與大小寫）
+        function getFilamentKey(item) {
+            const norm = s => String(s || '').trim().toLowerCase();
+            return [norm(item.colorName), norm(item.material), norm(item.brand), norm(item.diameter)].join('||');
+        }
+
+        // 偵測目前清單中的重複品項群組
+        function findDuplicateGroups() {
+            const map = new Map();
+            state.filaments.forEach(item => {
+                const key = getFilamentKey(item);
+                if (!map.has(key)) map.set(key, []);
+                map.get(key).push(item);
+            });
+            const groups = [];
+            map.forEach(items => {
+                if (items.length > 1) groups.push(items);
+            });
+            return groups;
+        }
+
+        // 取得所有已記憶的品牌（結合現有庫存與 localStorage 歷史）
+        function getKnownBrands() {
+            const set = new Set();
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.BRAND_HISTORY) || '[]');
+                if (Array.isArray(saved)) {
+                    saved.forEach(b => {
+                        const t = String(b || '').trim();
+                        if (t) set.add(t);
+                    });
+                }
+            } catch (e) {}
+            state.filaments.forEach(f => {
+                const t = String(f.brand || '').trim();
+                if (t && t !== '未分類') set.add(t);
+            });
+            return Array.from(set).sort((a, b) => a.localeCompare(b, 'zh-Hant-TW'));
+        }
+
+        function saveBrandToHistory(brand) {
+            const clean = String(brand || '').trim();
+            if (!clean || clean === '未分類') return;
+            const list = getKnownBrands();
+            if (!list.includes(clean)) list.push(clean);
+            try {
+                localStorage.setItem(STORAGE_KEYS.BRAND_HISTORY, JSON.stringify(list));
+            } catch (e) {}
+        }
+
+        // 渲染品牌下拉選單與常用快捷膠囊
+        function renderBrandSuggestions(filterText = '') {
+            const brands = getKnownBrands();
+            const q = String(filterText || '').trim().toLowerCase();
+            const dropdown = document.getElementById('brand-dropdown-list');
+            const pills = document.getElementById('brand-quick-pills');
+            if (!dropdown || !pills) return;
+
+            const matched = q ? brands.filter(b => b.toLowerCase().includes(q)) : brands;
+            if (matched.length === 0) {
+                dropdown.innerHTML = `<div class="px-3.5 py-2 text-xs text-slate-400">無相符品牌，可直接輸入新品牌</div>`;
+            } else {
+                dropdown.innerHTML = matched.map(b => `
+                    <button type="button" data-brand-option="${escapeHtml(b)}" class="brand-option-btn w-full text-left px-3.5 py-2 text-sm text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors flex items-center justify-between">
+                        <span>${escapeHtml(b)}</span>
+                        <span class="text-[11px] text-slate-400">點選帶入</span>
+                    </button>
+                `).join('');
+            }
+
+            if (brands.length > 0) {
+                pills.innerHTML = brands.slice(0, 8).map(b => `
+                    <button type="button" data-brand-pill="${escapeHtml(b)}" class="brand-pill-btn px-2.5 py-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 rounded-lg transition-colors">
+                        ${escapeHtml(b)}
+                    </button>
+                `).join('');
+            } else {
+                pills.innerHTML = '';
+            }
+        }
+
+        function mergeNotes(noteA, noteB) {
+            const a = String(noteA || '').trim();
+            const b = String(noteB || '').trim();
+            if (!a) return b;
+            if (!b) return a;
+            if (a.includes(b)) return a;
+            if (b.includes(a)) return b;
+            return `${a} / ${b}`;
+        }
+
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
+            if (!container) return;
             const toast = document.createElement('div');
-            const colors = {
-                success: 'bg-slate-900 text-white',
-                warning: 'bg-amber-600 text-white',
-                error: 'bg-rose-600 text-white'
+            const colorMap = {
+                success: 'bg-slate-900 text-white border-slate-800',
+                error: 'bg-rose-600 text-white border-rose-700',
+                info: 'bg-indigo-600 text-white border-indigo-700'
             };
-            toast.className = `toast-enter pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 ${colors[type] || colors.success}`;
-            const iconName = type === 'error' ? 'alert-circle' : (type === 'warning' ? 'alert-triangle' : 'check-circle-2');
-            toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            toast.className = `toast-enter pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium flex items-center gap-2 ${colorMap[type] || colorMap.success}`;
+            toast.textContent = message;
             container.appendChild(toast);
-            if (window.lucide) lucide.createIcons();
-
             setTimeout(() => {
                 toast.style.opacity = '0';
-                toast.style.transform = 'translateX(20px)';
-                toast.style.transition = 'all 0.25s ease';
-                setTimeout(() => toast.remove(), 250);
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
             }, 3000);
         }
 
-        function copyTextToClipboard(text, successMsg = '已複製到剪貼簿！') {
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                showToast(successMsg);
-            } catch (err) {
-                showToast('複製失敗，請手動選取複製', 'error');
-            }
-            document.body.removeChild(textarea);
+        function pushLog(filamentLabel, filamentId, action, delta, note = '') {
+            state.logs.unshift({
+                id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+                timestamp: new Date().toISOString(),
+                filamentId: filamentId || '',
+                filamentLabel: filamentLabel || '',
+                action: action || '更新',
+                delta: Number(delta) || 0,
+                operator: state.operatorName || '未署名',
+                note: note || ''
+            });
+            if (state.logs.length > 500) state.logs = state.logs.slice(0, 500);
         }
 
         // ==========================================
-        // 3. 本機儲存與 Google Apps Script 同步層
+        // 3. 本機儲存與雲端同步 (Google Apps Script)
         // ==========================================
         function saveLocalCache() {
             try {
@@ -843,162 +958,222 @@
                     logs: state.logs
                 }));
             } catch (e) {
-                console.error('寫入 localStorage 失敗:', e);
+                console.warn('無法寫入 localStorage:', e);
             }
         }
 
         function loadLocalCache() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEYS.LOCAL_DATA);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    state.filaments = Array.isArray(parsed.filaments) ? parsed.filaments.map(normalizeFilament) : [];
-                    state.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed.filaments)) {
+                    state.filaments = parsed.filaments.map(normalizeFilament);
+                }
+                if (Array.isArray(parsed.logs)) {
+                    state.logs = parsed.logs;
                 }
             } catch (e) {
-                console.error('讀取 localStorage 失敗:', e);
+                console.warn('讀取本機資料失敗:', e);
             }
         }
 
-        function updateConnectionUI() {
+        function updateSyncStatusUI() {
             const dot = document.getElementById('sync-status-dot');
             const text = document.getElementById('sync-status-text');
-            const btnSync = document.getElementById('btn-manual-sync');
-            const testResult = document.getElementById('cloud-test-result');
-            const lastSyncEl = document.getElementById('cloud-last-sync');
-            const btnTeamLink = document.getElementById('btn-copy-team-link');
+            const manualBtn = document.getElementById('btn-manual-sync');
+            const manualIcon = document.getElementById('icon-manual-sync');
+            const cloudResult = document.getElementById('cloud-test-result');
+            const cloudLastSync = document.getElementById('cloud-last-sync');
+            const copyLinkBtn = document.getElementById('btn-copy-team-link');
 
-            if (state.isConnected && state.gasUrl) {
+            if (state.isSyncing) {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                text.textContent = '同步中...';
+                if (manualIcon) manualIcon.classList.add('animate-spin');
+            } else if (state.cloudConnected && state.gasUrl) {
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-                text.textContent = 'Google 試算表已連線';
-                btnSync.classList.remove('hidden');
-                testResult.textContent = '已連線至 Google 試算表';
-                testResult.className = 'font-semibold text-emerald-600';
+                text.textContent = state.operatorName ? `已連線 (${state.operatorName})` : '雲端已連線';
+                if (manualIcon) manualIcon.classList.remove('animate-spin');
+                manualBtn.classList.remove('hidden');
+                if (cloudResult) {
+                    cloudResult.textContent = '已連線（Google 試算表同步中）';
+                    cloudResult.className = 'font-semibold text-emerald-600';
+                }
+                if (copyLinkBtn) copyLinkBtn.classList.remove('hidden');
             } else {
                 dot.className = 'w-2 h-2 rounded-full bg-slate-400';
                 text.textContent = '本機模式';
-                btnSync.classList.add('hidden');
-                testResult.textContent = '尚未連線（本機模式）';
-                testResult.className = 'font-semibold text-slate-500';
+                if (manualIcon) manualIcon.classList.remove('animate-spin');
+                manualBtn.classList.add('hidden');
+                if (cloudResult) {
+                    cloudResult.textContent = '尚未連線（本機模式）';
+                    cloudResult.className = 'font-semibold text-slate-500';
+                }
+                if (copyLinkBtn) copyLinkBtn.classList.add('hidden');
             }
 
-            lastSyncEl.textContent = state.lastSyncTime ? formatDateTime(state.lastSyncTime) : '-';
-
-            const href = window.location.href || '';
-            const isShareableUrl = href.startsWith('http://') || href.startsWith('https://');
-            if (isShareableUrl && state.gasUrl) {
-                btnTeamLink.classList.remove('hidden');
-            } else {
-                btnTeamLink.classList.add('hidden');
+            if (cloudLastSync) {
+                cloudLastSync.textContent = state.lastSyncTime ? formatDateTime(state.lastSyncTime) : '-';
             }
         }
 
-        function setSyncing(flag) {
-            state.isSyncing = flag;
-            const icon = document.getElementById('icon-manual-sync');
-            if (icon) {
-                if (flag) icon.classList.add('animate-spin');
-                else icon.classList.remove('animate-spin');
-            }
-        }
-
-        async function fetchFromCloud(url = state.gasUrl, silent = false) {
-            if (!url) return false;
-            setSyncing(true);
+        async function fetchFromCloud(showNotify = false) {
+            if (!state.gasUrl) return false;
+            state.isSyncing = true;
+            updateSyncStatusUI();
             try {
-                const res = await fetch(url, { method: 'GET' });
+                const res = await fetch(state.gasUrl, { method: 'GET' });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
-                if (data.status !== 'ok') throw new Error(data.message || '回傳格式錯誤');
+                if (data.status !== 'ok') throw new Error(data.message || '試算表回傳錯誤');
 
                 state.filaments = Array.isArray(data.filaments) ? data.filaments.map(normalizeFilament) : [];
                 state.logs = Array.isArray(data.logs) ? data.logs : [];
-                state.isConnected = true;
+                state.cloudConnected = true;
                 state.lastSyncTime = new Date().toISOString();
                 saveLocalCache();
-                updateConnectionUI();
                 renderAll();
-                if (!silent) showToast('已從 Google 試算表同步最新資料！');
+                if (showNotify) showToast('已從 Google 試算表同步最新資料！');
                 return true;
             } catch (err) {
-                console.error('GAS GET 失敗:', err);
-                state.isConnected = false;
-                updateConnectionUI();
-                if (!silent) showToast(`雲端連線失敗：${err.message}`, 'error');
+                console.error('雲端讀取失敗:', err);
+                state.cloudConnected = false;
+                if (showNotify) showToast('雲端連線失敗，請檢查網址與權限設定', 'error');
                 return false;
             } finally {
-                setSyncing(false);
+                state.isSyncing = false;
+                updateSyncStatusUI();
             }
         }
 
-        async function syncToCloud() {
-            if (!state.gasUrl || !state.isConnected) return false;
-            setSyncing(true);
+        async function syncToCloud(action = 'sync') {
+            if (!state.gasUrl) return false;
+            state.isSyncing = true;
+            updateSyncStatusUI();
             try {
                 const res = await fetch(state.gasUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
-                        action: 'sync',
+                        action,
                         filaments: state.filaments,
-                        logs: state.logs,
-                        operator: state.operatorName || '未署名'
+                        logs: state.logs
                     })
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
-                if (data.status !== 'ok') throw new Error(data.message || '雲端同步失敗');
+                if (data.status !== 'ok') throw new Error(data.message || '寫入失敗');
 
-                if (Array.isArray(data.filaments)) state.filaments = data.filaments.map(normalizeFilament);
-                if (Array.isArray(data.logs)) state.logs = data.logs;
+                state.cloudConnected = true;
                 state.lastSyncTime = new Date().toISOString();
-                saveLocalCache();
-                updateConnectionUI();
-                renderAll();
                 return true;
             } catch (err) {
-                console.error('GAS POST 失敗:', err);
-                showToast(`雲端同步失敗（已暫存本機）：${err.message}`, 'error');
+                console.error('雲端寫入失敗:', err);
+                showToast('雲端同步失敗（已先暫存於本機）', 'error');
                 return false;
             } finally {
-                setSyncing(false);
+                state.isSyncing = false;
+                updateSyncStatusUI();
             }
         }
 
         // ==========================================
-        // 4. 資料操作邏輯
+        // 4. 核心資料操作 (CRUD、扣重、拆封、進貨、整合)
         // ==========================================
-        function pushLog(filamentLabel, filamentId, action, delta, note, operatorOverride) {
-            state.logs.unshift({
-                id: generateId('log'),
-                timestamp: new Date().toISOString(),
-                filamentId,
-                filamentLabel,
-                action,
-                delta: Number(delta) || 0,
-                operator: (operatorOverride || state.operatorName || '未署名').trim(),
-                note: String(note || '').trim()
-            });
-            if (state.logs.length > 500) state.logs = state.logs.slice(0, 500);
-        }
-
-        async function upsertFilament(raw, isEdit) {
+        async function upsertFilament(raw, isEdit, autoMerge = true) {
             const filament = normalizeFilament({ ...raw, updatedAt: new Date().toISOString() });
+            saveBrandToHistory(filament.brand);
             const label = `${filament.brand} ${filament.material} - ${filament.colorName}`;
 
             if (isEdit) {
                 const idx = state.filaments.findIndex(f => f.id === filament.id);
                 if (idx !== -1) state.filaments[idx] = filament;
                 pushLog(label, filament.id, '編輯', 0, `更新資料（全新 ${filament.unopenedCount} 捲 / 已拆 ${filament.openedCount} 捲 / 總剩餘 ${filament.remainingWeight}g）`);
-            } else {
-                state.filaments.unshift(filament);
-                pushLog(label, filament.id, '新增', filament.remainingWeight, `新進日期 ${filament.purchaseDate}，全新 ${filament.unopenedCount} 捲 + 已拆 ${filament.openedCount} 捲`);
+                saveLocalCache();
+                renderAll();
+                await syncToCloud();
+                showToast('已更新耗材資料！');
+                return;
             }
+
+            // 新增模式：檢查是否自動合併相同品項
+            if (autoMerge) {
+                const key = getFilamentKey(filament);
+                const existing = state.filaments.find(f => getFilamentKey(f) === key);
+                if (existing) {
+                    const addedWeight = filament.remainingWeight;
+                    existing.unopenedCount += filament.unopenedCount;
+                    existing.openedCount += filament.openedCount;
+                    existing.openedRemainingWeight += filament.openedRemainingWeight;
+                    existing.remainingWeight = (existing.unopenedCount * existing.totalWeight) + existing.openedRemainingWeight;
+                    if (filament.purchaseDate && filament.purchaseDate > (existing.purchaseDate || '')) {
+                        existing.purchaseDate = filament.purchaseDate;
+                    }
+                    if (existing.location === '未指定' && filament.location !== '未指定') {
+                        existing.location = filament.location;
+                    }
+                    if (existing.colorHex.toLowerCase() === '#1e293b' && filament.colorHex.toLowerCase() !== '#1e293b') {
+                        existing.colorHex = filament.colorHex;
+                    }
+                    existing.notes = mergeNotes(existing.notes, filament.notes);
+                    existing.updatedAt = new Date().toISOString();
+
+                    pushLog(label, existing.id, '整合入庫', addedWeight, `自動合併：全新 +${filament.unopenedCount} 捲、已拆 +${filament.openedCount} 捲（合併後總剩餘 ${existing.remainingWeight}g）`);
+                    saveLocalCache();
+                    renderAll();
+                    await syncToCloud();
+                    showToast(`已自動整合至現有的『${existing.colorName} (${existing.brand} ${existing.material})』`);
+                    return;
+                }
+            }
+
+            state.filaments.unshift(filament);
+            pushLog(label, filament.id, '新增', filament.remainingWeight, `新進日期 ${filament.purchaseDate}，全新 ${filament.unopenedCount} 捲 + 已拆 ${filament.openedCount} 捲`);
+            saveLocalCache();
+            renderAll();
+            await syncToCloud();
+            showToast('已新增耗材！');
+        }
+
+        async function mergeDuplicateGroups() {
+            const groups = findDuplicateGroups();
+            if (groups.length === 0) return;
+
+            const mergedIdsToRemove = new Set();
+            let totalMergedCards = 0;
+
+            groups.forEach(items => {
+                const primary = items[0];
+                for (let i = 1; i < items.length; i++) {
+                    const dup = items[i];
+                    primary.unopenedCount += dup.unopenedCount;
+                    primary.openedCount += dup.openedCount;
+                    primary.openedRemainingWeight += dup.openedRemainingWeight;
+                    if (dup.purchaseDate && dup.purchaseDate > (primary.purchaseDate || '')) {
+                        primary.purchaseDate = dup.purchaseDate;
+                    }
+                    if (primary.location === '未指定' && dup.location !== '未指定') {
+                        primary.location = dup.location;
+                    }
+                    if (primary.colorHex.toLowerCase() === '#1e293b' && dup.colorHex.toLowerCase() !== '#1e293b') {
+                        primary.colorHex = dup.colorHex;
+                    }
+                    primary.notes = mergeNotes(primary.notes, dup.notes);
+                    mergedIdsToRemove.add(dup.id);
+                    totalMergedCards++;
+                }
+                primary.remainingWeight = (primary.unopenedCount * primary.totalWeight) + primary.openedRemainingWeight;
+                primary.updatedAt = new Date().toISOString();
+            });
+
+            state.filaments = state.filaments.filter(f => !mergedIdsToRemove.has(f.id));
+            pushLog(`重複品項整合 (${groups.length} 組)`, 'merge-all', '整合', 0, `一鍵合併 ${groups.length} 組重複耗材（共整併 ${totalMergedCards} 張重複卡片）`);
 
             saveLocalCache();
             renderAll();
             await syncToCloud();
-            showToast(isEdit ? '已更新耗材資料！' : '已新增耗材！');
+            showToast(`已成功整合 ${groups.length} 組重複品項並同步！`);
         }
 
         async function deleteFilament(id) {
@@ -1006,18 +1181,20 @@
             if (!target) return;
             const label = `${target.brand} ${target.material} - ${target.colorName}`;
             state.filaments = state.filaments.filter(f => f.id !== id);
-            pushLog(label, target.id, '刪除', 0, '刪除耗材項目');
+            pushLog(label, id, '刪除', -target.remainingWeight, '移除此耗材項目');
             saveLocalCache();
             renderAll();
             await syncToCloud();
-            showToast('已刪除該耗材');
+            showToast(`已刪除 ${label}`);
         }
 
-        // 拆封新捲
-        async function openNewSpool(id) {
+        async function unopenOneSpool(id) {
             const target = state.filaments.find(f => f.id === id);
-            if (!target || target.unopenedCount <= 0) return;
-
+            if (!target) return;
+            if (target.unopenedCount <= 0) {
+                showToast('目前沒有全新未拆的線材可拆封！', 'error');
+                return;
+            }
             target.unopenedCount -= 1;
             target.openedCount += 1;
             target.openedRemainingWeight += target.totalWeight;
@@ -1025,89 +1202,87 @@
             target.updatedAt = new Date().toISOString();
 
             const label = `${target.brand} ${target.material} - ${target.colorName}`;
-            pushLog(label, target.id, '拆封', 0, `拆封 1 捲新線材（全新剩 ${target.unopenedCount} 捲，已拆 ${target.openedCount} 捲）`);
-
+            pushLog(label, target.id, '拆封新捲', 0, `拆封 1 捲 (${target.totalWeight}g)，目前全新 ${target.unopenedCount} 捲 / 已拆 ${target.openedCount} 捲`);
             saveLocalCache();
             renderAll();
             await syncToCloud();
-            showToast(`已拆封 1 捲「${target.colorName}」`);
+            showToast(`已拆封 1 捲 ${target.colorName}！`);
         }
 
-        // 進貨 (+捲)
-        async function restockIn(id, addCount, purchaseDate, note) {
+        async function deductWeight(id, amount, note) {
             const target = state.filaments.find(f => f.id === id);
             if (!target) return;
-            const count = Math.max(1, Math.floor(Number(addCount) || 1));
-            const addedGrams = count * target.totalWeight;
+            const deduct = Math.max(1, Math.round(Number(amount) || 0));
+            let autoOpenedCount = 0;
 
-            target.unopenedCount += count;
-            target.purchaseDate = purchaseDate || getTodayStr();
+            // 若已拆重量不足且還有全新未拆，自動拆封直到足夠或無未拆
+            while (target.openedRemainingWeight < deduct && target.unopenedCount > 0) {
+                target.unopenedCount -= 1;
+                target.openedCount += 1;
+                target.openedRemainingWeight += target.totalWeight;
+                autoOpenedCount += 1;
+            }
+
+            const actualDeduct = Math.min(target.openedRemainingWeight, deduct);
+            target.openedRemainingWeight = Math.max(0, target.openedRemainingWeight - actualDeduct);
+            if (target.openedRemainingWeight === 0) {
+                target.openedCount = 0;
+            }
             target.remainingWeight = (target.unopenedCount * target.totalWeight) + target.openedRemainingWeight;
             target.updatedAt = new Date().toISOString();
 
             const label = `${target.brand} ${target.material} - ${target.colorName}`;
-            pushLog(label, target.id, '進貨', addedGrams, `進貨 +${count} 捲（日期 ${target.purchaseDate}）${note ? ' · ' + note : ''}`);
-
+            const autoMsg = autoOpenedCount > 0 ? `（自動拆封 ${autoOpenedCount} 捲）` : '';
+            pushLog(label, target.id, '扣重', -actualDeduct, `${note ? note + ' ' : ''}${autoMsg}剩餘 ${target.remainingWeight}g`);
             saveLocalCache();
             renderAll();
             await syncToCloud();
-            showToast(`已進貨 +${count} 捲「${target.colorName}」`);
+            showToast(`已扣除 ${actualDeduct}g${autoMsg}`);
         }
 
-        // 扣重
-        async function deductWeight(id, grams, autoOpen, operator, note) {
+        async function restockSpools(id, count, purchaseDate, note) {
             const target = state.filaments.find(f => f.id === id);
             if (!target) return;
-            const deductAmt = Math.max(1, Number(grams) || 0);
+            const addCount = Math.max(1, Math.floor(Number(count) || 1));
+            const addedWeight = addCount * target.totalWeight;
 
-            if (operator && operator.trim()) {
-                state.operatorName = operator.trim();
-                localStorage.setItem(STORAGE_KEYS.OPERATOR, state.operatorName);
-            }
-
-            const label = `${target.brand} ${target.material} - ${target.colorName}`;
-            let autoOpenedMsg = '';
-
-            if (target.openedCount === 0 && target.openedRemainingWeight === 0) {
-                if (target.unopenedCount > 0 && autoOpen) {
-                    target.unopenedCount -= 1;
-                    target.openedCount += 1;
-                    target.openedRemainingWeight += target.totalWeight;
-                    autoOpenedMsg = '（自動拆封 1 捲）';
-                } else {
-                    showToast('目前沒有已拆用的線材可供扣重，請先拆封新捲！', 'warning');
-                    return;
-                }
-            }
-
-            target.openedRemainingWeight = Math.max(0, target.openedRemainingWeight - deductAmt);
-            if (target.openedRemainingWeight === 0 && target.openedCount > 0) {
-                target.openedCount = Math.max(0, target.openedCount - 1);
-            }
+            target.unopenedCount += addCount;
             target.remainingWeight = (target.unopenedCount * target.totalWeight) + target.openedRemainingWeight;
+            if (purchaseDate) target.purchaseDate = purchaseDate;
             target.updatedAt = new Date().toISOString();
 
-            pushLog(label, target.id, '扣重', -deductAmt, `${note || '列印消耗'}${autoOpenedMsg}`, operator);
-
+            const label = `${target.brand} ${target.material} - ${target.colorName}`;
+            pushLog(label, target.id, '進貨', addedWeight, `新進 +${addCount} 捲（日期 ${purchaseDate || getTodayStr()}）${note ? ' · ' + note : ''}`);
             saveLocalCache();
             renderAll();
             await syncToCloud();
+            showToast(`已進貨 +${addCount} 捲 (${formatNumber(addedWeight)}g)！`);
+        }
 
-            const status = getFilamentStatus(target);
-            if (status === 'empty') {
-                showToast(`已扣重 -${deductAmt}g，此耗材已全部用完！`, 'warning');
-            } else if (status === 'low') {
-                showToast(`已扣重 -${deductAmt}g（總剩餘 ${target.remainingWeight}g），已低於警戒值！`, 'warning');
-            } else {
-                showToast(`已扣重 -${deductAmt}g${autoOpenedMsg}`);
-            }
+        async function loadSampleData() {
+            const today = getTodayStr();
+            const samples = [
+                { brand: '啟龐', material: 'PLA', colorName: '消光黑', colorHex: '#1e293b', totalWeight: 1000, unopenedCount: 2, openedCount: 1, openedRemainingWeight: 420, lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 A1', purchaseDate: today, notes: '噴頭 210°C / 熱床 60°C' },
+                { brand: 'R3D', material: 'PLA', colorName: '啞光 仿木色', colorHex: '#b48a64', totalWeight: 1000, unopenedCount: 1, openedCount: 0, openedRemainingWeight: 0, lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 A2', purchaseDate: today, notes: '' },
+                { brand: '啟龐', material: 'PETG', colorName: '透明藍', colorHex: '#0284c7', totalWeight: 1000, unopenedCount: 0, openedCount: 1, openedRemainingWeight: 180, lowThreshold: 300, diameter: '1.75mm', location: 'AMS 插槽 2', purchaseDate: today, notes: '使用前建議烘乾 4 小時' },
+                { brand: 'Bambu Lab', material: 'PLA', colorName: '玉石白', colorHex: '#f1f5f9', totalWeight: 1000, unopenedCount: 0, openedCount: 0, openedRemainingWeight: 0, lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 B1', purchaseDate: today, notes: '常用色，需盡快補貨' }
+            ].map(normalizeFilament);
+
+            state.filaments = samples;
+            samples.forEach(s => saveBrandToHistory(s.brand));
+            pushLog('範例資料', 'sample', '載入範例', 0, `載入 ${samples.length} 筆範例耗材`);
+            saveLocalCache();
+            renderAll();
+            await syncToCloud();
+            showToast('已載入範例資料！');
         }
 
         // ==========================================
-        // 5. 畫面渲染邏輯
+        // 5. 畫面渲染
         // ==========================================
         function renderAll() {
             renderKPIs();
+            renderDuplicateBanner();
             renderMaterialPills();
             renderInventory();
             renderRestockTab();
@@ -1115,36 +1290,58 @@
             if (window.lucide) lucide.createIcons();
         }
 
-        function renderKPIs() {
-            const unopenedTotal = state.filaments.reduce((s, f) => s + (f.unopenedCount || 0), 0);
-            const openedTotal = state.filaments.reduce((s, f) => s + (f.openedCount || 0), 0);
-            const totalGrams = state.filaments.reduce((s, f) => s + (f.remainingWeight || 0), 0);
-            const lowCount = state.filaments.filter(f => getFilamentStatus(f) === 'low').length;
-            const emptyCount = state.filaments.filter(f => getFilamentStatus(f) === 'empty').length;
-            const alertTotal = lowCount + emptyCount;
+        function renderDuplicateBanner() {
+            const groups = findDuplicateGroups();
+            const banner = document.getElementById('duplicate-banner');
+            if (!banner) return;
+            if (groups.length === 0) {
+                banner.classList.add('hidden');
+                return;
+            }
+            const names = groups.slice(0, 3).map(g => `${g[0].colorName}(${g[0].brand} ${g[0].material})`).join('、');
+            const more = groups.length > 3 ? ` 等 ${groups.length} 組` : '';
+            document.getElementById('duplicate-banner-text').textContent = `發現 ${names}${more} 有重複卡片，可一鍵累加捲數並整合。`;
+            document.getElementById('btn-merge-label').textContent = `一鍵整合重複品項 (${groups.length} 組)`;
+            banner.classList.remove('hidden');
+        }
 
-            document.getElementById('kpi-unopened-spools').textContent = unopenedTotal;
-            document.getElementById('kpi-opened-spools').textContent = openedTotal;
-            document.getElementById('kpi-total-kg').textContent = (totalGrams / 1000).toFixed(2);
-            document.getElementById('kpi-total-g').textContent = `${formatNumber(totalGrams)} g`;
-            document.getElementById('kpi-alert-count').textContent = alertTotal;
+        function renderKPIs() {
+            let totalUnopened = 0;
+            let totalOpened = 0;
+            let totalWeightG = 0;
+            let lowCount = 0;
+            let emptyCount = 0;
+
+            state.filaments.forEach(item => {
+                totalUnopened += item.unopenedCount;
+                totalOpened += item.openedCount;
+                totalWeightG += item.remainingWeight;
+                const st = getFilamentStatus(item);
+                if (st === 'low') lowCount++;
+                if (st === 'empty') emptyCount++;
+            });
+
+            const alertTotal = lowCount + emptyCount;
+            document.getElementById('kpi-unopened-spools').textContent = formatNumber(totalUnopened);
+            document.getElementById('kpi-opened-spools').textContent = formatNumber(totalOpened);
+            document.getElementById('kpi-total-kg').textContent = (totalWeightG / 1000).toFixed(2);
+            document.getElementById('kpi-total-g').textContent = `${formatNumber(totalWeightG)} g`;
+            document.getElementById('kpi-alert-count').textContent = formatNumber(alertTotal);
             document.getElementById('kpi-alert-detail').textContent = `低庫存 ${lowCount} · 已用完 ${emptyCount}`;
 
-            const tabBadge = document.getElementById('tab-restock-badge');
+            // 待補貨分頁紅點
+            const badge = document.getElementById('tab-restock-badge');
             if (alertTotal > 0) {
-                tabBadge.textContent = alertTotal;
-                tabBadge.classList.remove('hidden');
+                badge.textContent = alertTotal;
+                badge.classList.remove('hidden');
             } else {
-                tabBadge.classList.add('hidden');
+                badge.classList.add('hidden');
             }
 
+            // 低庫存警示橫幅
             const banner = document.getElementById('low-stock-banner');
-            const bannerText = document.getElementById('low-stock-banner-text');
             if (alertTotal > 0) {
-                const parts = [];
-                if (emptyCount > 0) parts.push(`${emptyCount} 項已用完`);
-                if (lowCount > 0) parts.push(`${lowCount} 項低庫存`);
-                bannerText.textContent = `目前有 ${parts.join('、')}，建議盡早安排補貨以免影響列印排程。`;
+                document.getElementById('low-stock-banner-text').textContent = `目前有 ${emptyCount} 項耗材已用完、${lowCount} 項低於警戒重量，建議盡早安排補貨。`;
                 banner.classList.remove('hidden');
             } else {
                 banner.classList.add('hidden');
@@ -1153,27 +1350,29 @@
 
         function renderMaterialPills() {
             const container = document.getElementById('material-pills');
+            if (!container) return;
             container.innerHTML = MATERIALS.map(mat => {
-                const isActive = state.selectedMaterial === mat;
-                const cls = isActive
+                const active = state.filterMaterial === mat;
+                const cls = active
                     ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
-                return `<button type="button" data-material="${mat}" class="material-pill whitespace-nowrap px-3 py-1.5 text-xs font-semibold rounded-full border transition-colors ${cls}">${mat}</button>`;
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+                return `<button type="button" data-material="${escapeHtml(mat)}" class="material-pill-btn whitespace-nowrap px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors ${cls}">${escapeHtml(mat)}</button>`;
             }).join('');
         }
 
         function getFilteredFilaments() {
             const q = state.searchQuery.trim().toLowerCase();
             let list = state.filaments.filter(item => {
-                if (state.selectedMaterial !== '全部' && item.material !== state.selectedMaterial) return false;
-                if (state.selectedStatus === 'has-unopened') {
-                    if ((item.unopenedCount || 0) <= 0) return false;
-                } else if (state.selectedStatus !== 'all' && getFilamentStatus(item) !== state.selectedStatus) {
-                    return false;
-                }
+                if (state.filterMaterial !== '全部' && item.material !== state.filterMaterial) return false;
+                const st = getFilamentStatus(item);
+                if (state.filterStatus === 'ok' && st !== 'ok') return false;
+                if (state.filterStatus === 'low' && st !== 'low') return false;
+                if (state.filterStatus === 'empty' && st !== 'empty') return false;
+                if (state.filterStatus === 'has-unopened' && item.unopenedCount <= 0) return false;
+
                 if (q) {
-                    const text = `${item.brand} ${item.colorName} ${item.material} ${item.location} ${item.purchaseDate} ${item.notes} ${item.diameter}`.toLowerCase();
-                    if (!text.includes(q)) return false;
+                    const hay = `${item.brand} ${item.material} ${item.colorName} ${item.location} ${item.purchaseDate} ${item.notes} ${item.diameter}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
                 }
                 return true;
             });
@@ -1184,169 +1383,166 @@
                     case 'weight-desc': return b.remainingWeight - a.remainingWeight;
                     case 'date-desc': return (b.purchaseDate || '').localeCompare(a.purchaseDate || '');
                     case 'date-asc': return (a.purchaseDate || '').localeCompare(b.purchaseDate || '');
-                    case 'material': return (a.material || '').localeCompare(b.material || '');
-                    case 'brand': return (a.brand || '').localeCompare(b.brand || '');
+                    case 'material': return a.material.localeCompare(b.material, 'zh-Hant-TW');
+                    case 'brand': return a.brand.localeCompare(b.brand, 'zh-Hant-TW');
                     default: return 0;
                 }
             });
             return list;
         }
 
-        function getStatusBadgeHtml(status) {
-            if (status === 'empty') return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">已用完</span>`;
-            if (status === 'low') return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">低庫存</span>`;
-            return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">充足</span>`;
-        }
-
         function renderInventory() {
-            const emptyEl = document.getElementById('empty-state');
-            const noMatchEl = document.getElementById('no-match-state');
             const grid = document.getElementById('inventory-card-grid');
+            const emptyState = document.getElementById('empty-state');
+            const noMatchState = document.getElementById('no-match-state');
 
             if (state.filaments.length === 0) {
-                emptyEl.classList.remove('hidden');
-                noMatchEl.classList.add('hidden');
                 grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                noMatchState.classList.add('hidden');
                 return;
             }
-            emptyEl.classList.add('hidden');
+            emptyState.classList.add('hidden');
 
-            const filtered = getFilteredFilaments();
-            if (filtered.length === 0) {
-                noMatchEl.classList.remove('hidden');
+            const list = getFilteredFilaments();
+            if (list.length === 0) {
                 grid.innerHTML = '';
+                noMatchState.classList.remove('hidden');
                 return;
             }
-            noMatchEl.classList.add('hidden');
+            noMatchState.classList.add('hidden');
 
-            grid.innerHTML = filtered.map(item => {
+            grid.innerHTML = list.map(item => {
                 const status = getFilamentStatus(item);
-                const openedCap = Math.max(item.totalWeight, (item.openedCount || 1) * item.totalWeight);
-                const openedPct = item.openedRemainingWeight > 0 ? Math.min(100, Math.round((item.openedRemainingWeight / openedCap) * 100)) : 0;
-                const barColor = status === 'empty' ? 'bg-rose-500' : (status === 'low' ? 'bg-amber-500' : 'bg-indigo-500');
-                const borderAccent = status === 'empty' ? 'border-rose-200' : (status === 'low' ? 'border-amber-200' : 'border-slate-200');
-                const canOpen = item.unopenedCount > 0;
+                const statusBadge = status === 'empty'
+                    ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-700">已用完</span>'
+                    : status === 'low'
+                        ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800">低庫存</span>'
+                        : '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700">充足</span>';
+
+                const openedMax = Math.max(item.totalWeight, item.openedCount * item.totalWeight, 1);
+                const pct = item.openedCount > 0
+                    ? Math.min(100, Math.round((item.openedRemainingWeight / openedMax) * 100))
+                    : (item.unopenedCount > 0 ? 100 : 0);
+
+                const barColor = status === 'empty' ? 'bg-rose-400' : status === 'low' ? 'bg-amber-400' : 'bg-indigo-500';
 
                 return `
-                <div class="bg-white rounded-2xl border ${borderAccent} p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-4">
-                    <div>
-                        <!-- 標題與色票 -->
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-11 h-11 rounded-full spool-swatch shrink-0 border border-black/10" style="background-color: ${escapeHtml(item.colorHex)}"></div>
-                                <div class="min-w-0">
-                                    <h3 class="text-base font-bold text-slate-900 truncate" title="${escapeHtml(item.colorName)}">${escapeHtml(item.colorName)}</h3>
-                                    <div class="flex items-center gap-1.5 mt-0.5 text-xs text-slate-500 flex-wrap">
-                                        <span class="font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">${escapeHtml(item.material)}</span>
-                                        <span>${escapeHtml(item.brand)}</span>
-                                        <span>·</span>
-                                        <span>${escapeHtml(item.diameter)}</span>
-                                    </div>
+                <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-3.5">
+                    <!-- 頂部：色票、名稱、狀態 -->
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-11 h-11 rounded-full spool-swatch shrink-0 border border-slate-200" style="background-color: ${escapeHtml(item.colorHex)}"></div>
+                            <div class="min-w-0">
+                                <h3 class="text-base font-bold text-slate-900 truncate">${escapeHtml(item.colorName)}</h3>
+                                <div class="flex items-center flex-wrap gap-1.5 mt-0.5 text-xs text-slate-500">
+                                    <span class="px-1.5 py-0.5 font-semibold rounded bg-indigo-50 text-indigo-700">${escapeHtml(item.material)}</span>
+                                    <span>${escapeHtml(item.brand)}</span>
+                                    <span>·</span>
+                                    <span>${escapeHtml(item.diameter)}</span>
                                 </div>
                             </div>
-                            <div class="shrink-0">${getStatusBadgeHtml(status)}</div>
                         </div>
+                        <div class="shrink-0">${statusBadge}</div>
+                    </div>
 
-                        <!-- 全新未拆 & 已拆用 數量標籤 -->
-                        <div class="mt-4 grid grid-cols-2 gap-2">
-                            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-100">
-                                <span class="text-xs font-medium text-emerald-800">全新未拆</span>
-                                <span class="text-sm font-bold text-emerald-700">${item.unopenedCount} <span class="text-xs font-normal">捲</span></span>
-                            </div>
-                            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-sky-50 border border-sky-100">
-                                <span class="text-xs font-medium text-sky-800">已拆用</span>
-                                <span class="text-sm font-bold text-sky-700">${item.openedCount} <span class="text-xs font-normal">捲</span></span>
-                            </div>
+                    <!-- 捲數狀態卡 -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-100 flex items-center justify-between">
+                            <span class="text-xs font-medium text-emerald-800">全新未拆</span>
+                            <span class="text-sm font-bold text-emerald-700">${item.unopenedCount} <span class="text-[11px] font-medium">捲</span></span>
                         </div>
-
-                        <!-- 已拆用剩餘進度條與總剩餘重量 -->
-                        <div class="mt-3.5">
-                            <div class="flex items-baseline justify-between text-xs mb-1">
-                                <span class="text-slate-500">已拆用剩餘：<strong class="text-slate-800">${formatNumber(item.openedRemainingWeight)}g</strong></span>
-                                <span class="font-semibold text-indigo-700">總剩餘 ${formatNumber(item.remainingWeight)}g (${(item.remainingWeight / 1000).toFixed(2)}kg)</span>
-                            </div>
-                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${openedPct}%"></div>
-                            </div>
-                        </div>
-
-                        <!-- 位置、新進日期與備註 -->
-                        <div class="mt-3.5 space-y-1.5 text-xs text-slate-500">
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <div class="flex items-center gap-1 min-w-0">
-                                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                                    <span class="truncate">${escapeHtml(item.location)}</span>
-                                </div>
-                                <div class="flex items-center gap-1 shrink-0">
-                                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
-                                    <span>新進：${escapeHtml(item.purchaseDate)}</span>
-                                </div>
-                            </div>
-                            ${item.notes ? `<p class="text-slate-500 line-clamp-2 bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100">${escapeHtml(item.notes)}</p>` : ''}
+                        <div class="px-3 py-2 rounded-xl bg-sky-50/80 border border-sky-100 flex items-center justify-between">
+                            <span class="text-xs font-medium text-sky-800">已拆用</span>
+                            <span class="text-sm font-bold text-sky-700">${item.openedCount} <span class="text-[11px] font-medium">捲</span></span>
                         </div>
                     </div>
 
-                    <!-- 快捷操作按鈕 -->
-                    <div class="pt-3 border-t border-slate-100 space-y-2">
+                    <!-- 重量與進度條 -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-baseline justify-between text-xs">
+                            <span class="text-slate-500">已拆用剩餘：<strong class="text-slate-800">${formatNumber(item.openedRemainingWeight)}g</strong></span>
+                            <span class="font-bold text-indigo-700">總剩餘 ${formatNumber(item.remainingWeight)}g (${(item.remainingWeight / 1000).toFixed(2)}kg)</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full ${barColor} rounded-full transition-all" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 位置、日期與備註 -->
+                    <div class="flex items-center justify-between text-xs text-slate-500 pt-0.5">
+                        <span class="inline-flex items-center gap-1 truncate max-w-[55%]">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            <span class="truncate">${escapeHtml(item.location)}</span>
+                        </span>
+                        <span class="inline-flex items-center gap-1 shrink-0">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            <span>新進：${escapeHtml(item.purchaseDate)}</span>
+                        </span>
+                    </div>
+                    ${item.notes ? `<p class="text-xs text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-lg truncate" title="${escapeHtml(item.notes)}">${escapeHtml(item.notes)}</p>` : ''}
+
+                    <!-- 底部動作按鈕 -->
+                    <div class="pt-1 space-y-2">
                         <div class="grid grid-cols-3 gap-1.5">
-                            <button type="button" data-action="deduct" data-id="${item.id}" class="inline-flex items-center justify-center gap-1 py-1.5 px-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors">
+                            <button type="button" data-action="deduct" data-id="${escapeHtml(item.id)}" class="card-action-btn inline-flex items-center justify-center gap-1 py-2 px-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors">
                                 <i data-lucide="minus-circle" class="w-3.5 h-3.5"></i>
                                 <span>扣重</span>
                             </button>
-                            <button type="button" data-action="open-spool" data-id="${item.id}" ${canOpen ? '' : 'disabled'} class="inline-flex items-center justify-center gap-1 py-1.5 px-2 text-xs font-semibold rounded-lg transition-colors ${canOpen ? 'text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200' : 'text-slate-400 bg-slate-100 cursor-not-allowed'}">
+                            <button type="button" data-action="unopen" data-id="${escapeHtml(item.id)}" ${item.unopenedCount <= 0 ? 'disabled' : ''} class="card-action-btn inline-flex items-center justify-center gap-1 py-2 px-2 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 disabled:opacity-40 disabled:cursor-not-allowed border border-sky-200 rounded-xl transition-colors">
                                 <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
                                 <span>拆封新捲</span>
                             </button>
-                            <button type="button" data-action="restock-in" data-id="${item.id}" class="inline-flex items-center justify-center gap-1 py-1.5 px-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors">
+                            <button type="button" data-action="restock" data-id="${escapeHtml(item.id)}" class="card-action-btn inline-flex items-center justify-center gap-1 py-2 px-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors">
                                 <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
                                 <span>進貨 (+捲)</span>
                             </button>
                         </div>
-                        <div class="flex items-center justify-end gap-1">
-                            <button type="button" data-action="edit" data-id="${item.id}" class="px-2.5 py-1 text-xs font-medium text-slate-500 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors">編輯</button>
-                            <button type="button" data-action="delete" data-id="${item.id}" class="px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">刪除</button>
+                        <div class="flex items-center justify-end gap-3 text-xs text-slate-400">
+                            <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}" class="card-action-btn hover:text-indigo-600 font-medium transition-colors">編輯</button>
+                            <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}" class="card-action-btn hover:text-rose-600 font-medium transition-colors">刪除</button>
                         </div>
                     </div>
-                </div>`;
+                </article>`;
             }).join('');
         }
 
         function renderRestockTab() {
             const container = document.getElementById('restock-list-container');
-            const needRestock = state.filaments
-                .filter(f => f.remainingWeight <= f.lowThreshold)
+            if (!container) return;
+            const list = state.filaments
+                .filter(f => getFilamentStatus(f) !== 'ok')
                 .sort((a, b) => a.remainingWeight - b.remainingWeight);
 
-            if (needRestock.length === 0) {
+            if (list.length === 0) {
                 container.innerHTML = `
-                <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
-                        <i data-lucide="check-circle-2" class="w-6 h-6"></i>
-                    </div>
-                    <p class="text-sm font-bold text-slate-900">目前所有耗材庫存皆充足！</p>
-                </div>`;
+                    <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-900">目前所有耗材庫存都相當充足！</h3>
+                        <p class="text-xs text-slate-500 mt-1">沒有需要緊急補貨的項目。</p>
+                    </div>`;
                 return;
             }
 
-            container.innerHTML = needRestock.map(item => {
-                const status = getFilamentStatus(item);
+            container.innerHTML = list.map(item => {
+                const isEmpty = getFilamentStatus(item) === 'empty';
                 return `
-                <div class="bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border ${status === 'empty' ? 'border-rose-200' : 'border-amber-200'} shadow-sm">
+                <div class="bg-white rounded-2xl border ${isEmpty ? 'border-rose-200' : 'border-amber-200'} p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-10 h-10 rounded-full spool-swatch shrink-0" style="background-color: ${escapeHtml(item.colorHex)}"></div>
+                        <div class="w-10 h-10 rounded-full spool-swatch shrink-0 border border-slate-200" style="background-color: ${escapeHtml(item.colorHex)}"></div>
                         <div class="min-w-0">
                             <div class="flex items-center gap-2">
                                 <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.colorName)}</span>
-                                ${getStatusBadgeHtml(status)}
+                                <span class="px-2 py-0.5 text-[11px] font-bold rounded-full ${isEmpty ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${isEmpty ? '已用完' : '低庫存'}</span>
                             </div>
-                            <div class="text-xs text-slate-500 mt-0.5">
-                                ${escapeHtml(item.brand)} · ${escapeHtml(item.material)} (${escapeHtml(item.diameter)}) · 全新 ${item.unopenedCount} 捲 / 已拆 ${item.openedCount} 捲 · 總剩餘 <strong>${formatNumber(item.remainingWeight)}g</strong>
-                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.brand)} · ${escapeHtml(item.material)} · ${escapeHtml(item.diameter)} ｜ 目前剩餘 <strong>${formatNumber(item.remainingWeight)}g</strong>（警戒值 ${formatNumber(item.lowThreshold)}g）</p>
                         </div>
                     </div>
-                    <button type="button" data-action="restock-in" data-id="${item.id}" class="restock-tab-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl shrink-0">
+                    <button type="button" data-action="restock" data-id="${escapeHtml(item.id)}" class="card-action-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shrink-0">
                         <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                        <span>立即進貨</span>
+                        <span>立即進貨入庫</span>
                     </button>
                 </div>`;
             }).join('');
@@ -1355,6 +1551,7 @@
         function renderLogs() {
             const tbody = document.getElementById('logs-table-body');
             const emptyEl = document.getElementById('logs-empty-state');
+            if (!tbody || !emptyEl) return;
 
             if (state.logs.length === 0) {
                 tbody.innerHTML = '';
@@ -1363,39 +1560,42 @@
             }
             emptyEl.classList.add('hidden');
 
-            const sortedLogs = [...state.logs].sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
-            tbody.innerHTML = sortedLogs.map(log => {
-                const d = Number(log.delta) || 0;
-                const deltaHtml = d === 0
-                    ? `<span class="text-xs text-slate-400">-</span>`
-                    : `<span class="inline-block px-2 py-0.5 rounded-md text-xs font-bold ${d < 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${d > 0 ? '+' : ''}${formatNumber(d)}g</span>`;
-
+            tbody.innerHTML = state.logs.slice(0, 150).map(log => {
+                const delta = Number(log.delta) || 0;
+                const deltaHtml = delta > 0
+                    ? `<span class="font-semibold text-emerald-600">+${formatNumber(delta)}g</span>`
+                    : delta < 0
+                        ? `<span class="font-semibold text-rose-600">${formatNumber(delta)}g</span>`
+                        : `<span class="text-slate-400">-</span>`;
                 return `
-                <tr class="hover:bg-slate-50/60">
-                    <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${formatDateTime(log.timestamp)}</td>
-                    <td class="py-3 px-4 text-xs font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(log.operator || '未署名')}</td>
-                    <td class="py-3 px-4 whitespace-nowrap"><span class="px-2 py-0.5 text-xs font-semibold rounded bg-slate-100 text-slate-700">${escapeHtml(log.action)}</span></td>
-                    <td class="py-3 px-4 text-xs font-semibold text-slate-800">${escapeHtml(log.filamentLabel)}</td>
-                    <td class="py-3 px-4 whitespace-nowrap">${deltaHtml}</td>
-                    <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(log.note)}</td>
+                <tr class="hover:bg-slate-50/80">
+                    <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(formatDateTime(log.timestamp))}</td>
+                    <td class="py-3 px-4 text-xs font-medium text-slate-700 whitespace-nowrap">${escapeHtml(log.operator || '未署名')}</td>
+                    <td class="py-3 px-4 whitespace-nowrap"><span class="px-2 py-0.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700">${escapeHtml(log.action)}</span></td>
+                    <td class="py-3 px-4 text-xs font-semibold text-slate-900">${escapeHtml(log.filamentLabel)}</td>
+                    <td class="py-3 px-4 text-xs whitespace-nowrap">${deltaHtml}</td>
+                    <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(log.note || '-')}</td>
                 </tr>`;
             }).join('');
         }
 
         // ==========================================
-        // 6. Modal 控制與表單即時計算
+        // 6. Modal 控制與表單互動
         // ==========================================
         function closeAllModals() {
-            ['modal-filament', 'modal-deduct', 'modal-restock-in', 'modal-cloud', 'modal-delete'].forEach(id => {
-                document.getElementById(id).classList.add('hidden');
+            ['modal-filament', 'modal-deduct', 'modal-restock-in', 'modal-cloud', 'modal-delete', 'modal-merge-duplicates'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
             });
+            const brandDropdown = document.getElementById('brand-dropdown-list');
+            if (brandDropdown) brandDropdown.classList.add('hidden');
         }
 
         function updateFormStockSummary() {
             const totalW = Math.max(1, Number(document.getElementById('field-totalWeight').value) || 1000);
             const unopened = Math.max(0, Math.floor(Number(document.getElementById('field-unopenedCount').value) || 0));
             const opened = Math.max(0, Math.floor(Number(document.getElementById('field-openedCount').value) || 0));
-            const openedRem = Math.max(0, Number(document.getElementById('field-openedRemainingWeight').value) || 0);
+            const openedRem = opened > 0 ? Math.max(0, Number(document.getElementById('field-openedRemainingWeight').value) || 0) : 0;
             const totalRem = (unopened * totalW) + openedRem;
             document.getElementById('form-stock-summary').textContent =
                 `總計：${unopened} 捲全新 + ${opened} 捲已拆 = 總剩餘 ${formatNumber(totalRem)}g (${(totalRem / 1000).toFixed(2)} kg)`;
@@ -1404,8 +1604,10 @@
         function openFilamentModal(item = null) {
             document.getElementById('form-filament').reset();
             const title = document.getElementById('modal-filament-title');
+            const autoMergeBox = document.getElementById('auto-merge-container');
             if (item) {
                 title.textContent = '編輯耗材資料';
+                autoMergeBox.classList.add('hidden');
                 document.getElementById('field-id').value = item.id;
                 document.getElementById('field-colorName').value = item.colorName;
                 document.getElementById('field-colorHex').value = item.colorHex;
@@ -1423,6 +1625,8 @@
                 document.getElementById('field-notes').value = item.notes;
             } else {
                 title.textContent = '新增耗材';
+                autoMergeBox.classList.remove('hidden');
+                document.getElementById('field-autoMerge').checked = true;
                 document.getElementById('field-id').value = '';
                 document.getElementById('field-colorHex').value = '#1e293b';
                 document.getElementById('field-colorHexText').value = '#1E293B';
@@ -1433,236 +1637,347 @@
                 document.getElementById('field-openedRemainingWeight').value = 0;
                 document.getElementById('field-lowThreshold').value = 500;
             }
+            renderBrandSuggestions('');
+            document.getElementById('brand-dropdown-list').classList.add('hidden');
             updateFormStockSummary();
             document.getElementById('modal-filament').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
         }
 
         function openDeductModal(item) {
+            if (!item) return;
+            if (item.remainingWeight <= 0) {
+                showToast('此耗材目前已用完，請先進行進貨補貨！', 'error');
+                return;
+            }
             document.getElementById('form-deduct').reset();
             document.getElementById('deduct-id').value = item.id;
             document.getElementById('deduct-swatch').style.backgroundColor = item.colorHex;
-            document.getElementById('deduct-title').textContent = `${item.colorName} (${item.brand} ${item.material})`;
-            document.getElementById('deduct-current').textContent = `全新 ${item.unopenedCount} 捲 · 已拆 ${item.openedCount} 捲（已拆剩餘 ${formatNumber(item.openedRemainingWeight)}g）`;
-            document.getElementById('deduct-operator').value = state.operatorName || '';
+            document.getElementById('deduct-title').textContent = `${item.colorName} · ${item.brand} ${item.material}`;
+            document.getElementById('deduct-current').textContent = `全新 ${item.unopenedCount} 捲 / 已拆 ${item.openedCount} 捲（已拆剩餘 ${formatNumber(item.openedRemainingWeight)}g）`;
 
-            const autoBox = document.getElementById('deduct-auto-open-box');
-            if (item.openedCount === 0 && item.openedRemainingWeight === 0 && item.unopenedCount > 0) {
-                autoBox.classList.remove('hidden');
-                document.getElementById('deduct-auto-open-check').checked = true;
+            const hint = document.getElementById('deduct-auto-open-hint');
+            if (item.openedCount === 0 && item.unopenedCount > 0) {
+                hint.classList.remove('hidden');
             } else {
-                autoBox.classList.add('hidden');
+                hint.classList.add('hidden');
             }
+
             document.getElementById('modal-deduct').classList.remove('hidden');
-            setTimeout(() => document.getElementById('deduct-grams').focus(), 50);
+            if (window.lucide) lucide.createIcons();
+            setTimeout(() => document.getElementById('deduct-amount').focus(), 50);
         }
 
         function openRestockInModal(item) {
+            if (!item) return;
             document.getElementById('form-restock-in').reset();
             document.getElementById('restock-in-id').value = item.id;
             document.getElementById('restock-in-swatch').style.backgroundColor = item.colorHex;
-            document.getElementById('restock-in-title').textContent = `${item.colorName} (${item.brand} ${item.material})`;
-            document.getElementById('restock-in-current').textContent = `目前全新未拆：${item.unopenedCount} 捲（單捲 ${item.totalWeight}g）`;
+            document.getElementById('restock-in-title').textContent = `${item.colorName} · ${item.brand} ${item.material}`;
+            document.getElementById('restock-in-current').textContent = `目前全新 ${item.unopenedCount} 捲 / 總剩餘 ${formatNumber(item.remainingWeight)}g`;
             document.getElementById('restock-in-count').value = 1;
             document.getElementById('restock-in-date').value = getTodayStr();
             document.getElementById('modal-restock-in').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
         }
 
         function openCloudModal() {
             document.getElementById('cloud-gas-url').value = state.gasUrl || '';
             document.getElementById('cloud-operator-name').value = state.operatorName || '';
-            updateConnectionUI();
+            updateSyncStatusUI();
             document.getElementById('modal-cloud').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
         }
 
-        function copyShoppingList() {
-            const list = state.filaments
-                .filter(f => f.remainingWeight <= f.lowThreshold)
-                .sort((a, b) => a.remainingWeight - b.remainingWeight);
-
-            if (list.length === 0) return showToast('目前沒有需要補貨的耗材！', 'warning');
-            const dateStr = new Date().toLocaleDateString('zh-TW');
-            const lines = [`📦 3D 列印耗材待補貨清單 (${dateStr})`, '------------------------'];
-            list.forEach((item, idx) => {
-                const tag = item.remainingWeight <= 0 ? '[已用完]' : `[總剩餘 ${item.remainingWeight}g]`;
-                lines.push(`${idx + 1}. ${tag} ${item.brand} ${item.material} - ${item.colorName} (${item.diameter})`);
-            });
-            lines.push('------------------------');
-            lines.push(`共計 ${list.length} 項耗材需補貨`);
-            copyTextToClipboard(lines.join('\n'), '已複製採購清單，可直接貼到 LINE 群組！');
+        function openDeleteModal(item) {
+            if (!item) return;
+            state.pendingDeleteId = item.id;
+            document.getElementById('delete-target-name').textContent = `即將刪除：${item.brand} ${item.material} - ${item.colorName}（剩餘 ${formatNumber(item.remainingWeight)}g）`;
+            document.getElementById('modal-delete').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
         }
 
-        function downloadFile(content, filename, mimeType) {
-            const blob = new Blob([content], { type: mimeType });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+        function openMergeDuplicatesModal() {
+            const groups = findDuplicateGroups();
+            if (groups.length === 0) return;
+            const listEl = document.getElementById('merge-preview-list');
+            listEl.innerHTML = groups.map(items => {
+                const first = items[0];
+                const sumUnopened = items.reduce((s, x) => s + x.unopenedCount, 0);
+                const sumOpened = items.reduce((s, x) => s + x.openedCount, 0);
+                const sumWeight = items.reduce((s, x) => s + x.remainingWeight, 0);
+                return `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(first.colorName)} · ${escapeHtml(first.brand)} ${escapeHtml(first.material)} (${escapeHtml(first.diameter)})</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">${items.length} 張卡片 → 合併為全新 ${sumUnopened} 捲、已拆 ${sumOpened} 捲（共 ${formatNumber(sumWeight)}g）</div>
+                    </div>
+                </div>`;
+            }).join('');
+            document.getElementById('modal-merge-duplicates').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
         }
 
         function switchTab(tabName) {
             state.activeTab = tabName;
             document.querySelectorAll('.tab-btn').forEach(btn => {
-                const isActive = btn.dataset.tab === tabName;
-                btn.className = isActive
+                const isTarget = btn.dataset.tab === tabName;
+                btn.className = isTarget
                     ? 'tab-btn whitespace-nowrap py-3 px-1 border-b-2 font-semibold text-sm flex items-center gap-2 border-indigo-600 text-indigo-600'
                     : 'tab-btn whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300';
             });
-            document.getElementById('view-inventory').classList.toggle('hidden', tabName !== 'inventory');
-            document.getElementById('view-restock').classList.toggle('hidden', tabName !== 'restock');
-            document.getElementById('view-logs').classList.toggle('hidden', tabName !== 'logs');
-            if (window.lucide) lucide.createIcons();
+            ['inventory', 'restock', 'logs'].forEach(t => {
+                const el = document.getElementById(`view-${t}`);
+                if (el) el.classList.toggle('hidden', t !== tabName);
+            });
         }
 
         // ==========================================
-        // 7. 事件綁定與啟動
+        // 7. 匯出 / 匯入與複製清單
+        // ==========================================
+        function exportCSV() {
+            if (state.filaments.length === 0) {
+                showToast('目前沒有可匯出的資料', 'info');
+                return;
+            }
+            const headers = ['品牌', '材質', '顏色名稱', '線徑', '單捲重量(g)', '全新未拆(捲)', '已拆用(捲)', '已拆剩餘(g)', '總剩餘(g)', '警戒值(g)', '存放位置', '新進日期', '備註'];
+            const rows = state.filaments.map(f => [
+                f.brand, f.material, f.colorName, f.diameter, f.totalWeight,
+                f.unopenedCount, f.openedCount, f.openedRemainingWeight,
+                f.remainingWeight, f.lowThreshold, f.location, f.purchaseDate, f.notes
+            ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+
+            const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `3d_filament_inventory_${getTodayStr()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('已匯出 CSV 檔案！');
+        }
+
+        function exportJSON() {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                filaments: state.filaments,
+                logs: state.logs
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `3d_filament_backup_${getTodayStr()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('已匯出 JSON 備份檔！');
+        }
+
+        async function copyShoppingList() {
+            const list = state.filaments.filter(f => getFilamentStatus(f) !== 'ok');
+            if (list.length === 0) {
+                showToast('目前沒有需要補貨的耗材！', 'info');
+                return;
+            }
+            const lines = [
+                `【3D 列印耗材待補貨清單】(${getTodayStr()})`,
+                ...list.map((f, i) => {
+                    const tag = getFilamentStatus(f) === 'empty' ? '[已用完]' : '[低庫存]';
+                    return `${i + 1}. ${tag} ${f.brand} ${f.material} - ${f.colorName} (${f.diameter})｜剩餘 ${f.remainingWeight}g`;
+                })
+            ];
+            try {
+                await navigator.clipboard.writeText(lines.join('\n'));
+                showToast('已複製待補貨清單到剪貼簿！');
+            } catch (e) {
+                showToast('無法存取剪貼簿，請手動複製', 'error');
+            }
+        }
+
+        // ==========================================
+        // 8. 初始化與事件綁定
         // ==========================================
         function bindEvents() {
-            document.getElementById('btn-status-badge').addEventListener('click', openCloudModal);
-            document.getElementById('btn-open-cloud').addEventListener('click', openCloudModal);
-            document.getElementById('btn-manual-sync').addEventListener('click', () => fetchFromCloud(state.gasUrl, false));
-            document.getElementById('btn-open-add').addEventListener('click', () => openFilamentModal());
-            document.getElementById('btn-empty-add').addEventListener('click', () => openFilamentModal());
-            document.getElementById('btn-banner-restock').addEventListener('click', () => switchTab('restock'));
-            document.getElementById('btn-banner-filter-low').addEventListener('click', () => {
-                state.selectedStatus = 'low';
-                document.getElementById('filter-status').value = 'low';
-                switchTab('inventory');
-                renderInventory();
-                if (window.lucide) lucide.createIcons();
-            });
-
+            // 導覽與分頁
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 btn.addEventListener('click', () => switchTab(btn.dataset.tab));
             });
 
-            // 篩選與搜尋
-            document.getElementById('search-input').addEventListener('input', e => {
-                state.searchQuery = e.target.value;
-                renderInventory();
-                if (window.lucide) lucide.createIcons();
-            });
-            document.getElementById('filter-status').addEventListener('change', e => {
-                state.selectedStatus = e.target.value;
-                renderInventory();
-                if (window.lucide) lucide.createIcons();
-            });
-            document.getElementById('sort-select').addEventListener('change', e => {
-                state.sortBy = e.target.value;
-                renderInventory();
-                if (window.lucide) lucide.createIcons();
-            });
-            document.getElementById('material-pills').addEventListener('click', e => {
-                const btn = e.target.closest('.material-pill');
-                if (!btn) return;
-                state.selectedMaterial = btn.dataset.material;
-                renderMaterialPills();
-                renderInventory();
-                if (window.lucide) lucide.createIcons();
-            });
-            document.getElementById('btn-reset-filters').addEventListener('click', () => {
-                state.searchQuery = '';
-                state.selectedMaterial = '全部';
-                state.selectedStatus = 'all';
-                document.getElementById('search-input').value = '';
-                document.getElementById('filter-status').value = 'all';
-                renderMaterialPills();
-                renderInventory();
-                if (window.lucide) lucide.createIcons();
-            });
+            document.getElementById('btn-open-add').addEventListener('click', () => openFilamentModal(null));
+            document.getElementById('btn-empty-add').addEventListener('click', () => openFilamentModal(null));
+            document.getElementById('btn-open-cloud').addEventListener('click', openCloudModal);
+            document.getElementById('btn-status-badge').addEventListener('click', openCloudModal);
+            document.getElementById('btn-manual-sync').addEventListener('click', () => fetchFromCloud(true));
 
-            // 範例資料
-            const handleLoadSample = async () => {
-                state.filaments = getSampleFilaments();
-                pushLog('系統範例資料 (5 項)', 'sample', '新增', 0, '載入新版範例資料');
-                saveLocalCache();
-                renderAll();
-                await syncToCloud();
-                showToast('已載入範例資料！');
-            };
-            document.getElementById('btn-toolbar-sample').addEventListener('click', handleLoadSample);
-            document.getElementById('btn-empty-sample').addEventListener('click', handleLoadSample);
-
-            // 匯出 CSV / JSON 與匯入 JSON
-            document.getElementById('btn-export-csv').addEventListener('click', () => {
-                if (state.filaments.length === 0) return showToast('目前沒有資料可匯出', 'warning');
-                const headers = ['品牌', '材質', '顏色名稱', '色碼', '線徑', '單捲重量(g)', '全新未拆(捲)', '已拆用(捲)', '已拆剩餘(g)', '總剩餘(g)', '警戒值(g)', '存放位置', '新進日期', '備註'];
-                const rows = state.filaments.map(f => [
-                    f.brand, f.material, f.colorName, f.colorHex, f.diameter,
-                    f.totalWeight, f.unopenedCount, f.openedCount, f.openedRemainingWeight,
-                    f.remainingWeight, f.lowThreshold, f.location, f.purchaseDate, f.notes
-                ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
-                downloadFile('\uFEFF' + [headers.join(','), ...rows].join('\n'), `3D耗材庫存_${getTodayStr()}.csv`, 'text/csv;charset=utf-8;');
-                showToast('已匯出 CSV 表格！');
+            // 範例資料與匯出入
+            document.getElementById('btn-toolbar-sample').addEventListener('click', loadSampleData);
+            document.getElementById('btn-empty-sample').addEventListener('click', loadSampleData);
+            document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+            document.getElementById('btn-export-json').addEventListener('click', exportJSON);
+            document.getElementById('btn-import-json').addEventListener('click', () => {
+                document.getElementById('input-import-json').click();
             });
-
-            document.getElementById('btn-export-json').addEventListener('click', () => {
-                const str = JSON.stringify({ exportedAt: new Date().toISOString(), filaments: state.filaments, logs: state.logs }, null, 2);
-                downloadFile(str, `3D耗材備份_${getTodayStr()}.json`, 'application/json');
-                showToast('已匯出 JSON 備份！');
-            });
-
-            document.getElementById('btn-import-json').addEventListener('click', () => document.getElementById('input-import-json').click());
             document.getElementById('input-import-json').addEventListener('change', async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
                 try {
-                    const parsed = JSON.parse(await file.text());
-                    if (!Array.isArray(parsed.filaments)) throw new Error('JSON 格式不正確');
-                    state.filaments = parsed.filaments.map(normalizeFilament);
-                    state.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+                    const text = await file.text();
+                    const parsed = JSON.parse(text);
+                    const incomingFilaments = Array.isArray(parsed) ? parsed : parsed.filaments;
+                    if (!Array.isArray(incomingFilaments)) throw new Error('JSON 格式不正確');
+                    state.filaments = incomingFilaments.map(normalizeFilament);
+                    if (Array.isArray(parsed.logs)) state.logs = parsed.logs;
                     saveLocalCache();
                     renderAll();
                     await syncToCloud();
                     showToast(`已成功匯入 ${state.filaments.length} 筆耗材資料！`);
                 } catch (err) {
-                    showToast(`匯入失敗：${err.message}`, 'error');
+                    showToast('匯入失敗：檔案格式錯誤', 'error');
+                } finally {
+                    e.target.value = '';
                 }
-                e.target.value = '';
             });
 
+            // 警示橫幅按鈕
+            document.getElementById('btn-banner-filter-low').addEventListener('click', () => {
+                switchTab('inventory');
+                state.filterStatus = 'low';
+                document.getElementById('filter-status').value = 'low';
+                renderInventory();
+            });
+            document.getElementById('btn-banner-restock').addEventListener('click', () => switchTab('restock'));
             document.getElementById('btn-copy-shopping-list').addEventListener('click', copyShoppingList);
 
-            // 表單連動與快速按鈕
-            const colorInput = document.getElementById('field-colorHex');
-            const colorText = document.getElementById('field-colorHexText');
-            colorInput.addEventListener('input', () => { colorText.value = colorInput.value.toUpperCase(); });
-            colorText.addEventListener('input', () => {
-                if (/^#[0-9A-Fa-f]{6}$/.test(colorText.value)) colorInput.value = colorText.value;
+            // 搜尋、篩選、排序
+            document.getElementById('search-input').addEventListener('input', (e) => {
+                state.searchQuery = e.target.value;
+                renderInventory();
+            });
+            document.getElementById('filter-status').addEventListener('change', (e) => {
+                state.filterStatus = e.target.value;
+                renderInventory();
+            });
+            document.getElementById('sort-select').addEventListener('change', (e) => {
+                state.sortBy = e.target.value;
+                renderInventory();
+            });
+            document.getElementById('material-pills').addEventListener('click', (e) => {
+                const btn = e.target.closest('.material-pill-btn');
+                if (!btn) return;
+                state.filterMaterial = btn.dataset.material;
+                renderMaterialPills();
+                renderInventory();
+            });
+            document.getElementById('btn-reset-filters').addEventListener('click', () => {
+                state.searchQuery = '';
+                state.filterMaterial = '全部';
+                state.filterStatus = 'all';
+                document.getElementById('search-input').value = '';
+                document.getElementById('filter-status').value = 'all';
+                renderMaterialPills();
+                renderInventory();
             });
 
+            // 卡片與待補貨清單動作委派
+            const handleCardAction = async (e) => {
+                const btn = e.target.closest('.card-action-btn');
+                if (!btn) return;
+                const id = btn.dataset.id;
+                const action = btn.dataset.action;
+                const item = state.filaments.find(f => f.id === id);
+                if (!item) return;
+
+                if (action === 'deduct') openDeductModal(item);
+                else if (action === 'unopen') await unopenOneSpool(id);
+                else if (action === 'restock') openRestockInModal(item);
+                else if (action === 'edit') openFilamentModal(item);
+                else if (action === 'delete') openDeleteModal(item);
+            };
+            document.getElementById('inventory-card-grid').addEventListener('click', handleCardAction);
+            document.getElementById('restock-list-container').addEventListener('click', handleCardAction);
+
+            // 關閉 Modal
+            document.querySelectorAll('.close-modal').forEach(btn => btn.addEventListener('click', closeAllModals));
+
+            // 色票同步
+            const hexPicker = document.getElementById('field-colorHex');
+            const hexText = document.getElementById('field-colorHexText');
+            hexPicker.addEventListener('input', () => { hexText.value = hexPicker.value.toUpperCase(); });
+            hexText.addEventListener('input', () => {
+                if (/^#[0-9a-fA-F]{6}$/.test(hexText.value)) hexPicker.value = hexText.value;
+            });
+
+            // 表單庫存即時試算與 +1/+3/+5 快捷鍵
+            ['field-totalWeight', 'field-unopenedCount', 'field-openedCount', 'field-openedRemainingWeight'].forEach(id => {
+                document.getElementById(id).addEventListener('input', updateFormStockSummary);
+            });
+            document.getElementById('field-openedCount').addEventListener('change', (e) => {
+                const opened = Math.max(0, Math.floor(Number(e.target.value) || 0));
+                const remInput = document.getElementById('field-openedRemainingWeight');
+                if (opened === 0) {
+                    remInput.value = 0;
+                } else if (Number(remInput.value) === 0) {
+                    remInput.value = Number(document.getElementById('field-totalWeight').value) || 1000;
+                }
+                updateFormStockSummary();
+            });
             document.querySelectorAll('.btn-add-unopened').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    const el = document.getElementById('field-unopenedCount');
-                    el.value = (Number(el.value) || 0) + Number(btn.dataset.addUnopened);
+                    const input = document.getElementById('field-unopenedCount');
+                    input.value = Math.max(0, Number(input.value) || 0) + Number(btn.dataset.addUnopened);
                     updateFormStockSummary();
                 });
             });
 
-            document.getElementById('field-openedCount').addEventListener('input', () => {
-                const opened = Math.max(0, Math.floor(Number(document.getElementById('field-openedCount').value) || 0));
-                const remEl = document.getElementById('field-openedRemainingWeight');
-                const totalW = Math.max(1, Number(document.getElementById('field-totalWeight').value) || 1000);
-                if (opened > 0 && (Number(remEl.value) || 0) === 0) {
-                    remEl.value = opened * totalW;
+            // 品牌下拉選單與快捷膠囊互動
+            const brandInput = document.getElementById('field-brand');
+            const brandDropdown = document.getElementById('brand-dropdown-list');
+            const brandToggleBtn = document.getElementById('btn-brand-dropdown-toggle');
+
+            brandInput.addEventListener('focus', () => {
+                renderBrandSuggestions(brandInput.value);
+                brandDropdown.classList.remove('hidden');
+            });
+            brandInput.addEventListener('input', () => {
+                renderBrandSuggestions(brandInput.value);
+                brandDropdown.classList.remove('hidden');
+            });
+            brandToggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                renderBrandSuggestions('');
+                brandDropdown.classList.toggle('hidden');
+            });
+            brandDropdown.addEventListener('click', (e) => {
+                const btn = e.target.closest('.brand-option-btn');
+                if (!btn) return;
+                brandInput.value = btn.dataset.brandOption;
+                brandDropdown.classList.add('hidden');
+            });
+            document.getElementById('brand-quick-pills').addEventListener('click', (e) => {
+                const btn = e.target.closest('.brand-pill-btn');
+                if (!btn) return;
+                brandInput.value = btn.dataset.brandPill;
+                brandDropdown.classList.add('hidden');
+            });
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('#field-brand') && !e.target.closest('#brand-dropdown-list') && !e.target.closest('#btn-brand-dropdown-toggle')) {
+                    brandDropdown.classList.add('hidden');
                 }
-                updateFormStockSummary();
             });
 
-            ['field-totalWeight', 'field-unopenedCount', 'field-openedRemainingWeight'].forEach(id => {
-                document.getElementById(id).addEventListener('input', updateFormStockSummary);
+            // 一鍵整合重複品項
+            document.getElementById('btn-open-merge-modal').addEventListener('click', openMergeDuplicatesModal);
+            document.getElementById('btn-confirm-merge').addEventListener('click', async () => {
+                await mergeDuplicateGroups();
+                closeAllModals();
             });
-
-            // 關閉 Modal
-            document.querySelectorAll('.close-modal').forEach(btn => btn.addEventListener('click', closeAllModals));
 
             // 新增 / 編輯提交
             document.getElementById('form-filament').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const id = document.getElementById('field-id').value || null;
+                const autoMerge = document.getElementById('field-autoMerge').checked;
                 await upsertFilament({
                     id,
                     colorName: document.getElementById('field-colorName').value,
@@ -1678,143 +1993,132 @@
                     openedRemainingWeight: document.getElementById('field-openedRemainingWeight').value,
                     lowThreshold: document.getElementById('field-lowThreshold').value,
                     notes: document.getElementById('field-notes').value
-                }, Boolean(id));
+                }, Boolean(id), autoMerge);
                 closeAllModals();
             });
 
-            // 扣重表單
-            document.querySelectorAll('.quick-deduct-btn').forEach(btn => {
+            // 快速扣重快捷鍵與提交
+            document.querySelectorAll('.btn-deduct-quick').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    document.getElementById('deduct-grams').value = btn.dataset.deduct;
+                    document.getElementById('deduct-amount').value = btn.dataset.deductVal;
                 });
             });
             document.getElementById('form-deduct').addEventListener('submit', async (e) => {
                 e.preventDefault();
-                await deductWeight(
-                    document.getElementById('deduct-id').value,
-                    document.getElementById('deduct-grams').value,
-                    document.getElementById('deduct-auto-open-check').checked,
-                    document.getElementById('deduct-operator').value,
-                    document.getElementById('deduct-note').value
-                );
+                const id = document.getElementById('deduct-id').value;
+                const amount = document.getElementById('deduct-amount').value;
+                const note = document.getElementById('deduct-note').value;
+                await deductWeight(id, amount, note);
                 closeAllModals();
             });
 
-            // 進貨表單
+            // 進貨快捷鍵與提交
             document.querySelectorAll('.btn-restock-quick').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    const el = document.getElementById('restock-in-count');
-                    el.value = (Number(el.value) || 0) + Number(btn.dataset.restockAdd);
+                    const input = document.getElementById('restock-in-count');
+                    input.value = Math.max(0, Number(input.value) || 0) + Number(btn.dataset.restockAdd);
                 });
             });
             document.getElementById('form-restock-in').addEventListener('submit', async (e) => {
                 e.preventDefault();
-                await restockIn(
-                    document.getElementById('restock-in-id').value,
-                    document.getElementById('restock-in-count').value,
-                    document.getElementById('restock-in-date').value,
-                    document.getElementById('restock-in-note').value
-                );
+                const id = document.getElementById('restock-in-id').value;
+                const count = document.getElementById('restock-in-count').value;
+                const date = document.getElementById('restock-in-date').value;
+                const note = document.getElementById('restock-in-note').value;
+                await restockSpools(id, count, date, note);
                 closeAllModals();
             });
 
             // 刪除確認
             document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
-                if (state.deleteTargetId) {
-                    await deleteFilament(state.deleteTargetId);
-                    state.deleteTargetId = null;
-                    closeAllModals();
+                if (state.pendingDeleteId) {
+                    await deleteFilament(state.pendingDeleteId);
+                    state.pendingDeleteId = null;
                 }
+                closeAllModals();
             });
 
-            // 卡片與待補貨分頁事件委派
-            const handleItemAction = (e) => {
-                const btn = e.target.closest('button[data-action]');
-                if (!btn) return;
-                const item = state.filaments.find(f => f.id === btn.dataset.id);
-                if (!item) return;
-
-                if (btn.dataset.action === 'deduct') openDeductModal(item);
-                else if (btn.dataset.action === 'open-spool') openNewSpool(item.id);
-                else if (btn.dataset.action === 'restock-in') openRestockInModal(item);
-                else if (btn.dataset.action === 'edit') openFilamentModal(item);
-                else if (btn.dataset.action === 'delete') {
-                    state.deleteTargetId = item.id;
-                    document.getElementById('delete-target-name').textContent = `確定要刪除「${item.brand} ${item.material} - ${item.colorName}」嗎？`;
-                    document.getElementById('modal-delete').classList.remove('hidden');
-                }
-            };
-            document.getElementById('inventory-card-grid').addEventListener('click', handleItemAction);
-            document.getElementById('restock-list-container').addEventListener('click', handleItemAction);
-
-            // 雲端設定按鈕
+            // 雲端設定操作
             document.getElementById('btn-cloud-save-test').addEventListener('click', async () => {
                 const url = document.getElementById('cloud-gas-url').value.trim();
                 const op = document.getElementById('cloud-operator-name').value.trim();
-                state.operatorName = op;
-                localStorage.setItem(STORAGE_KEYS.OPERATOR, op);
-                if (!url) return showToast('請輸入 Google Apps Script 網址', 'warning');
+                if (!url) {
+                    showToast('請先輸入 Google Apps Script 網址', 'error');
+                    return;
+                }
                 state.gasUrl = url;
+                state.operatorName = op;
                 localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
-                await fetchFromCloud(url, false);
+                localStorage.setItem(STORAGE_KEYS.OPERATOR, op);
+                const ok = await fetchFromCloud(true);
+                if (ok) updateSyncStatusUI();
             });
 
-            document.getElementById('btn-cloud-resync').addEventListener('click', async () => {
-                if (!state.gasUrl) return showToast('尚未設定雲端網址', 'warning');
-                await fetchFromCloud(state.gasUrl, false);
-            });
+            document.getElementById('btn-cloud-resync').addEventListener('click', () => fetchFromCloud(true));
 
             document.getElementById('btn-cloud-upload-local').addEventListener('click', async () => {
-                const url = document.getElementById('cloud-gas-url').value.trim();
-                if (!url) return showToast('請先輸入 Google Apps Script 網址', 'warning');
+                const url = document.getElementById('cloud-gas-url').value.trim() || state.gasUrl;
+                const op = document.getElementById('cloud-operator-name').value.trim();
+                if (!url) {
+                    showToast('請先輸入 Google Apps Script 網址', 'error');
+                    return;
+                }
                 state.gasUrl = url;
-                state.isConnected = true;
+                state.operatorName = op;
                 localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
-                const ok = await syncToCloud();
+                localStorage.setItem(STORAGE_KEYS.OPERATOR, op);
+                const ok = await syncToCloud('replaceAll');
                 if (ok) showToast('已將本機資料完整上傳至 Google 試算表！');
+            });
+
+            document.getElementById('btn-copy-team-link').addEventListener('click', async () => {
+                if (!state.gasUrl) return;
+                const base = window.location.origin + window.location.pathname;
+                const teamUrl = `${base}?api=${encodeURIComponent(state.gasUrl)}`;
+                try {
+                    await navigator.clipboard.writeText(teamUrl);
+                    showToast('已複製團隊同步連結！');
+                } catch (e) {
+                    showToast('複製失敗，請手動複製網址', 'error');
+                }
             });
 
             document.getElementById('btn-cloud-disconnect').addEventListener('click', () => {
                 state.gasUrl = '';
-                state.isConnected = false;
+                state.cloudConnected = false;
                 localStorage.removeItem(STORAGE_KEYS.GAS_URL);
                 document.getElementById('cloud-gas-url').value = '';
-                updateConnectionUI();
-                showToast('已斷開雲端連線，改回本機模式');
-            });
-
-            document.getElementById('btn-copy-team-link').addEventListener('click', () => {
-                if (!state.gasUrl) return;
-                const base = window.location.origin + window.location.pathname;
-                const teamUrl = `${base}?api=${encodeURIComponent(state.gasUrl)}`;
-                copyTextToClipboard(teamUrl, '已複製團隊共用連結！夥伴打開即可自動連線');
+                updateSyncStatusUI();
+                showToast('已斷開雲端連線，切換為本機模式', 'info');
             });
         }
 
-        // 啟動初始化
-        window.addEventListener('DOMContentLoaded', async () => {
-            bindEvents();
-            loadLocalCache();
-
+        async function initApp() {
+            // 1. 讀取本機設定與網址 ?api= 參數
+            const params = new URLSearchParams(window.location.search);
+            const urlApi = params.get('api');
             state.operatorName = localStorage.getItem(STORAGE_KEYS.OPERATOR) || '';
-            state.gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || '';
 
-            try {
-                const params = new URLSearchParams(window.location.search);
-                const apiParam = params.get('api');
-                if (apiParam) {
-                    state.gasUrl = decodeURIComponent(apiParam).trim();
-                    localStorage.setItem(STORAGE_KEYS.GAS_URL, state.gasUrl);
-                }
-            } catch (e) {}
+            if (urlApi && urlApi.startsWith('http')) {
+                state.gasUrl = urlApi;
+                localStorage.setItem(STORAGE_KEYS.GAS_URL, urlApi);
+            } else {
+                state.gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || '';
+            }
 
-            updateConnectionUI();
+            // 2. 先載入本機快取並渲染，避免白屏
+            loadLocalCache();
+            bindEvents();
+            updateSyncStatusUI();
             renderAll();
 
+            // 3. 若已設定雲端網址，自動拉取最新試算表資料
             if (state.gasUrl) {
-                await fetchFromCloud(state.gasUrl, true);
+                await fetchFromCloud(false);
             }
-        });
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
     </script>
 </body>
 </html>
