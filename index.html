@@ -294,7 +294,7 @@
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 class="text-base font-bold text-slate-900">待補貨採購清單</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">自動彙整所有「總剩餘重量低於或等於警戒值」的耗材項目</p>
+                    <p class="text-xs text-slate-500 mt-0.5">自動彙整所有「全新未拆 ≤ 1 捲（或總剩餘重量低於警戒值）」的耗材項目</p>
                 </div>
                 <button id="btn-copy-shopping-list" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-colors shrink-0">
                     <i data-lucide="copy" class="w-4 h-4"></i>
@@ -819,8 +819,10 @@
         function getFilamentStatus(item) {
             const rem = Number(item.remainingWeight) || 0;
             const thresh = Number(item.lowThreshold !== undefined ? item.lowThreshold : 500);
+            const unopened = Number(item.unopenedCount) || 0;
             if (rem <= 0) return 'empty';
-            if (rem <= thresh) return 'low';
+            // 只要「全新未拆 <= 1 捲」或總剩餘重量低於自訂警戒重量，即標記為低庫存 / 待補貨
+            if (unopened <= 1 || rem <= thresh) return 'low';
             return 'ok';
         }
 
@@ -1341,7 +1343,7 @@
             // 低庫存警示橫幅
             const banner = document.getElementById('low-stock-banner');
             if (alertTotal > 0) {
-                document.getElementById('low-stock-banner-text').textContent = `目前有 ${emptyCount} 項耗材已用完、${lowCount} 項低於警戒重量，建議盡早安排補貨。`;
+                document.getElementById('low-stock-banner-text').textContent = `目前有 ${emptyCount} 項耗材已用完、${lowCount} 項全新未拆 ≤ 1 捲或低於警戒值，建議盡早安排補貨。`;
                 banner.classList.remove('hidden');
             } else {
                 banner.classList.add('hidden');
@@ -1417,7 +1419,7 @@
                 const statusBadge = status === 'empty'
                     ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-700">已用完</span>'
                     : status === 'low'
-                        ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800">低庫存</span>'
+                        ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800">低庫存 / 待補貨</span>'
                         : '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700">充足</span>';
 
                 const openedMax = Math.max(item.totalWeight, item.openedCount * item.totalWeight, 1);
@@ -1535,9 +1537,9 @@
                         <div class="min-w-0">
                             <div class="flex items-center gap-2">
                                 <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.colorName)}</span>
-                                <span class="px-2 py-0.5 text-[11px] font-bold rounded-full ${isEmpty ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${isEmpty ? '已用完' : '低庫存'}</span>
+                                <span class="px-2 py-0.5 text-[11px] font-bold rounded-full ${isEmpty ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${isEmpty ? '已用完' : '待補貨'}</span>
                             </div>
-                            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.brand)} · ${escapeHtml(item.material)} · ${escapeHtml(item.diameter)} ｜ 目前剩餘 <strong>${formatNumber(item.remainingWeight)}g</strong>（警戒值 ${formatNumber(item.lowThreshold)}g）</p>
+                            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.brand)} · ${escapeHtml(item.material)} · ${escapeHtml(item.diameter)} ｜ 全新 ${item.unopenedCount} 捲 / 已拆 ${item.openedCount} 捲（剩餘 <strong>${formatNumber(item.remainingWeight)}g</strong>）</p>
                         </div>
                     </div>
                     <button type="button" data-action="restock" data-id="${escapeHtml(item.id)}" class="card-action-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shrink-0">
@@ -1783,8 +1785,8 @@
             const lines = [
                 `【3D 列印耗材待補貨清單】(${getTodayStr()})`,
                 ...list.map((f, i) => {
-                    const tag = getFilamentStatus(f) === 'empty' ? '[已用完]' : '[低庫存]';
-                    return `${i + 1}. ${tag} ${f.brand} ${f.material} - ${f.colorName} (${f.diameter})｜剩餘 ${f.remainingWeight}g`;
+                    const tag = getFilamentStatus(f) === 'empty' ? '[已用完]' : '[待補貨]';
+                    return `${i + 1}. ${tag} ${f.brand} ${f.material} - ${f.colorName} (${f.diameter})｜全新 ${f.unopenedCount} 捲、已拆 ${f.openedCount} 捲（剩餘 ${f.remainingWeight}g）`;
                 })
             ];
             try {
