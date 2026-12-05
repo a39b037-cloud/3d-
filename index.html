@@ -840,6 +840,20 @@
             return `${yyyy}-${mm}-${dd}`;
         }
 
+        function normalizeDateStr(val) {
+            const raw = String(val || '').trim();
+            if (!raw) return getTodayStr();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+            const parsed = new Date(raw);
+            if (!isNaN(parsed.getTime())) {
+                const yyyy = parsed.getFullYear();
+                const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+                const dd = String(parsed.getDate()).padStart(2, '0');
+                return `${yyyy}-${mm}-${dd}`;
+            }
+            return getTodayStr();
+        }
+
         function escapeHtml(str) {
             return String(str === null || str === undefined ? '' : str)
                 .replace(/&/g, '&amp;')
@@ -993,7 +1007,7 @@
                 lowThreshold: Math.max(0, Number(raw.lowThreshold !== undefined && raw.lowThreshold !== '' ? raw.lowThreshold : 500)),
                 diameter: String(raw.diameter || '1.75mm').trim(),
                 location: String(raw.location || '').trim() || '未指定',
-                purchaseDate: String(raw.purchaseDate || '').trim() || getTodayStr(),
+                purchaseDate: normalizeDateStr(raw.purchaseDate),
                 notes: String(raw.notes || '').trim(),
                 updatedAt: raw.updatedAt || new Date().toISOString()
             };
