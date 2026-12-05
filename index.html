@@ -130,6 +130,25 @@
             </div>
         </div>
 
+        <!-- 未配色票自動補齊橫幅 -->
+        <div id="auto-color-banner" class="hidden bg-fuchsia-50 border border-fuchsia-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+            <div class="flex items-start sm:items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-fuchsia-100 text-fuchsia-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="palette" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h2 class="text-sm font-bold text-fuchsia-950">可依顏色名稱自動補齊色票</h2>
+                    <p id="auto-color-banner-text" class="text-sm text-fuchsia-800 mt-0.5"></p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btn-auto-fill-colors" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-fuchsia-600 hover:bg-fuchsia-700 rounded-xl shadow-sm transition-colors">
+                    <i data-lucide="wand-2" class="w-4 h-4"></i>
+                    <span id="btn-auto-color-label">一鍵自動補齊色票</span>
+                </button>
+            </div>
+        </div>
+
         <!-- 儀表板統計卡片 (4張) -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <!-- 1. 全新未拆總捲數 -->
@@ -234,7 +253,7 @@
                 <div class="flex flex-col md:flex-row gap-3">
                     <div class="relative flex-1">
                         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input id="search-input" type="text" placeholder="搜尋品牌、顏色、存放位置、新進日期或備註..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                        <input id="search-input" type="text" placeholder="搜尋品牌、顏色、SKU 料號、存放位置、新進日期或備註..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
                     </div>
 
                     <div class="flex items-center gap-2">
@@ -341,18 +360,33 @@
             <form id="form-filament" class="p-6 overflow-y-auto space-y-4">
                 <input type="hidden" id="field-id">
 
-                <!-- 顏色名稱 + 色票 -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">顏色名稱 *</label>
-                        <input id="field-colorName" type="text" required placeholder="例如：消光黑、骨白色、透明藍" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">色票圓點</label>
-                        <div class="flex items-center gap-2">
-                            <input id="field-colorHex" type="color" value="#1e293b" class="w-10 h-9 p-0.5 border border-slate-200 rounded-lg cursor-pointer shrink-0">
-                            <input id="field-colorHexText" type="text" value="#1E293B" maxlength="7" class="w-full px-2.5 py-2 text-xs font-mono uppercase border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <!-- 顏色名稱 + 智慧色票 -->
+                <div class="space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                        <div class="sm:col-span-7">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-xs font-semibold text-slate-700">顏色名稱 *</label>
+                                <span id="auto-color-badge" class="hidden text-[11px] font-semibold text-fuchsia-600 flex items-center gap-1">
+                                    <i data-lucide="sparkles" class="w-3 h-3"></i> 已自動配對色號
+                                </span>
+                            </div>
+                            <input id="field-colorName" type="text" required placeholder="例如：啞光 仿木色、消光黑、櫻花粉" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         </div>
+                        <div class="sm:col-span-5">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">色票圓點（自動辨識）</label>
+                            <div class="flex items-center gap-1.5">
+                                <input id="field-colorHex" type="color" value="#1e293b" class="w-10 h-9 p-0.5 border border-slate-200 rounded-lg cursor-pointer shrink-0">
+                                <input id="field-colorHexText" type="text" value="#1E293B" maxlength="7" class="w-full px-2.5 py-2 text-xs font-mono uppercase border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <button id="btn-guess-color-now" type="button" title="依顏色名稱自動辨識色號" class="p-2 text-fuchsia-600 bg-fuchsia-50 hover:bg-fuchsia-100 border border-fuchsia-200 rounded-xl shrink-0 transition-colors">
+                                    <i data-lucide="wand-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 常用色票快捷點選列 -->
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-[11px] text-slate-400 mr-0.5">常用色票：</span>
+                        <div id="quick-color-swatches" class="flex items-center gap-1.5 flex-wrap"></div>
                     </div>
                 </div>
 
@@ -382,12 +416,16 @@
                             <div id="brand-dropdown-list" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-44 overflow-y-auto z-20 py-1"></div>
                         </div>
                         <!-- 常用品牌快捷膠囊 -->
-                        <div id="brand-quick-pills" class="flex flex-wrap gap-1.5 mt-2"></div>
+                        <div id="brand-quick-pills" class="flex items-center flex-wrap gap-1.5 mt-2"></div>
                     </div>
                 </div>
 
-                <!-- 線徑 + 存放位置 -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- SKU 料號 + 線徑 + 存放位置 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">SKU 料號</label>
+                        <input id="field-sku" type="text" placeholder="例如：NPLA005" class="w-full px-3.5 py-2 text-sm font-mono uppercase border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">線徑 / 類型</label>
                         <select id="field-diameter" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -399,7 +437,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">存放位置</label>
-                        <input id="field-location" type="text" placeholder="例如：防潮箱 A1、AMS 插槽 2" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input id="field-location" type="text" placeholder="例如：防潮箱 A1" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                 </div>
 
@@ -692,7 +730,7 @@
     <!-- ==================== 應用程式腳本 ==================== -->
     <script>
         // ==========================================
-        // 1. 常數與狀態管理
+        // 1. 常數、智慧色號字典與狀態管理
         // ==========================================
         const STORAGE_KEYS = {
             GAS_URL: 'filament_gas_url',
@@ -702,6 +740,77 @@
         };
 
         const MATERIALS = ['全部', 'PLA', 'PETG', 'ABS', 'ASA', 'TPU', '光固化樹脂', 'PA 尼龍', '其他'];
+
+        // 常用 3D 耗材快速色票
+        const QUICK_SWATCHES = [
+            { name: '黑', hex: '#1e293b' },
+            { name: '白', hex: '#f8fafc' },
+            { name: '灰', hex: '#94a3b8' },
+            { name: '紅', hex: '#dc2626' },
+            { name: '桃紅', hex: '#e11d74' },
+            { name: '粉', hex: '#f472b6' },
+            { name: '橘', hex: '#f97316' },
+            { name: '黃', hex: '#eab308' },
+            { name: '沙土黃', hex: '#c8a97e' },
+            { name: '仿木', hex: '#b48a64' },
+            { name: '巧克力', hex: '#6f4e37' },
+            { name: '綠', hex: '#16a34a' },
+            { name: '青', hex: '#0d9488' },
+            { name: '天藍', hex: '#38bdf8' },
+            { name: '藍', hex: '#2563eb' },
+            { name: '紫', hex: '#9333ea' },
+            { name: '金', hex: '#d4af37' },
+            { name: '銀', hex: '#cbd5e1' }
+        ];
+
+        // 智慧色號辨識字典（依精確度由高到低排列，複合詞優先於單字）
+        const COLOR_KEYWORDS = [
+            { keys: ['玫瑰金', 'rose gold'], hex: '#d4959a', exact: true },
+            { keys: ['香檳金', 'champagne'], hex: '#e3cfa9', exact: true },
+            { keys: ['古銅', '青銅', 'bronze'], hex: '#8c6239', exact: true },
+            { keys: ['紅銅', '銅', 'copper'], hex: '#b87333', exact: true },
+            { keys: ['仿木', '原木', '木紋', '木色', '胡桃木', '櫻桃木', 'wood'], hex: '#b48a64', exact: true },
+            { keys: ['沙土黃', '沙漠黃', '沙土', '沙漠', '土黃', '卡其', 'sand', 'khaki'], hex: '#c8a97e', exact: true },
+            { keys: ['巧克力', '可可', '深棕', 'chocolate', 'cocoa'], hex: '#5c3a21', exact: true },
+            { keys: ['咖啡', '摩卡', '拿鐵', '焦糖', '奶茶', 'coffee', 'latte'], hex: '#8b5e3c', exact: true },
+            { keys: ['陶土', '磚紅', '赤陶', 'terracotta'], hex: '#c06043', exact: true },
+            { keys: ['酒紅', '暗紅', '棗紅', '勃根地', 'wine', 'maroon'], hex: '#7f1d1d', exact: true },
+            { keys: ['桃紅', '玫紅', '洋紅', '品紅', '火龍果', 'magenta', 'fuchsia'], hex: '#d92672', exact: true },
+            { keys: ['櫻花粉', '櫻花', '粉櫻', 'sakura'], hex: '#f9a8d4', exact: true },
+            { keys: ['珊瑚', '鮭魚', '橘粉', 'coral', 'salmon'], hex: '#fb7185', exact: true },
+            { keys: ['檸檬黃', '檸檬', 'lemon'], hex: '#facc15', exact: true },
+            { keys: ['奶油黃', '鵝黃', '淡黃', 'cream yellow'], hex: '#fde68a', exact: true },
+            { keys: ['芥末黃', '薑黃', 'mustard'], hex: '#ca8a04', exact: true },
+            { keys: ['橘紅', '朱紅', '番茄紅', 'vermilion'], hex: '#ea580c', exact: true },
+            { keys: ['膚色', '肉色', '杏色', '米白', '骨白', '象牙白', '暖白', '奶油白', 'ivory', 'beige', 'skin', 'bone'], hex: '#f0e6d2', exact: true },
+            { keys: ['玉石白', '冷白', '純白', '雪白', '白', 'white'], hex: '#f4f6f8', exact: false },
+            { keys: ['軍綠', '橄欖綠', '墨綠', '森綠', '軍', 'olive', 'army'], hex: '#4d6b45', exact: true },
+            { keys: ['抹茶', '酪梨', '豆綠', '草綠', 'matcha', 'avocado'], hex: '#84a955', exact: true },
+            { keys: ['薄荷', '蒂芬妮', '湖水綠', '松石綠', 'mint', 'tiffany', 'turquoise'], hex: '#2dd4bf', exact: true },
+            { keys: ['螢光綠', '蘋果綠', '萊姆綠', 'lime'], hex: '#84cc16', exact: true },
+            { keys: ['淺天藍', '天藍', '天空藍', '晴空藍', '寶寶藍', '冰藍', 'sky', 'baby blue'], hex: '#60a5fa', exact: true },
+            { keys: ['海軍藍', '藏青', '午夜藍', '深海藍', '寶藍', 'navy', 'royal'], hex: '#1e3a8a', exact: true },
+            { keys: ['牛仔藍', '霧藍', '灰藍', '莫蘭迪藍', 'denim'], hex: '#5b7fa6', exact: true },
+            { keys: ['青藍', '藍綠', '孔雀藍', '青色', '青', 'cyan', 'teal'], hex: '#0d9488', exact: false },
+            { keys: ['薰衣草', '丁香紫', '芋頭紫', '香芋', '粉紫', 'lavender', 'lilac'], hex: '#c084fc', exact: true },
+            { keys: ['葡萄紫', '深紫', '茄紫', 'violet'], hex: '#6b21a8', exact: true },
+            { keys: ['太空灰', '碳灰', '鐵灰', '深灰', '炭灰', 'charcoal', 'gunmetal'], hex: '#475569', exact: true },
+            { keys: ['水泥灰', '淺灰', '銀灰', '冷灰', '暖灰', '灰', 'gray', 'grey'], hex: '#94a3b8', exact: false },
+            { keys: ['消光黑', '啞光黑', '炭黑', '碳黑', '純黑', '黑', 'black'], hex: '#1e293b', exact: false },
+            { keys: ['金', 'gold'], hex: '#d4af37', exact: false },
+            { keys: ['銀', 'silver'], hex: '#cbd5e1', exact: false },
+            { keys: ['透明', '自然色', '本色', 'clear', 'transparent'], hex: '#e2e8f0', exact: true },
+
+            // 基礎色系（最後比對）
+            { keys: ['粉紅', '粉', 'pink'], hex: '#f472b6', exact: false },
+            { keys: ['紅', '赤', 'red'], hex: '#dc2626', exact: false },
+            { keys: ['橘', '橙', 'orange'], hex: '#f97316', exact: false },
+            { keys: ['黃', 'yellow'], hex: '#eab308', exact: false },
+            { keys: ['綠', '翠', 'green'], hex: '#16a34a', exact: false },
+            { keys: ['藍', '靛', 'blue'], hex: '#2563eb', exact: false },
+            { keys: ['紫', 'purple'], hex: '#9333ea', exact: false },
+            { keys: ['棕', '褐', '茶', 'brown'], hex: '#8b5a2b', exact: false }
+        ];
 
         const state = {
             filaments: [],
@@ -716,11 +825,12 @@
             cloudConnected: false,
             isSyncing: false,
             lastSyncTime: null,
-            pendingDeleteId: null
+            pendingDeleteId: null,
+            isColorManuallyPicked: false
         };
 
         // ==========================================
-        // 2. 工具函式
+        // 2. 工具函式與智慧色號演算法
         // ==========================================
         function getTodayStr() {
             const d = new Date();
@@ -760,9 +870,82 @@
             }
         }
 
-        /**
-         * 資料正規化：確保舊版資料平滑相容新版捲數欄位
-         */
+        function hexToRgb(hex) {
+            const clean = hex.replace('#', '');
+            return {
+                r: parseInt(clean.substring(0, 2), 16),
+                g: parseInt(clean.substring(2, 4), 16),
+                b: parseInt(clean.substring(4, 6), 16)
+            };
+        }
+
+        function rgbToHex(r, g, b) {
+            const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+            return '#' + [clamp(r), clamp(g), clamp(b)]
+                .map(v => v.toString(16).padStart(2, '0'))
+                .join('');
+        }
+
+        function adjustColorTone(hex, { lighten = 0, darken = 0, matte = false }) {
+            let { r, g, b } = hexToRgb(hex);
+            if (lighten > 0) {
+                r = r + (255 - r) * lighten;
+                g = g + (255 - g) * lighten;
+                b = b + (255 - b) * lighten;
+            }
+            if (darken > 0) {
+                r = r * (1 - darken);
+                g = g * (1 - darken);
+                b = b * (1 - darken);
+            }
+            if (matte) {
+                const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+                r = r * 0.85 + gray * 0.15;
+                g = g * 0.85 + gray * 0.15;
+                b = b * 0.85 + gray * 0.15;
+            }
+            return rgbToHex(r, g, b);
+        }
+
+        function guessColorHex(colorName) {
+            const raw = String(colorName || '').trim().toLowerCase();
+            if (!raw) return null;
+
+            let matchedEntry = null;
+            for (const entry of COLOR_KEYWORDS) {
+                if (entry.keys.some(k => raw.includes(k))) {
+                    matchedEntry = entry;
+                    break;
+                }
+            }
+            if (!matchedEntry) return null;
+
+            let hex = matchedEntry.hex;
+            const isLight = /淺|淡|粉嫩|柔和|light|pastel/.test(raw);
+            const isDark = /深|暗|墨|濃|重|dark|deep/.test(raw);
+            const isMatte = /啞光|消光|霧面|霧|matte/.test(raw);
+            const isBlackOrWhite = /黑|白|black|white/.test(raw);
+
+            if (!matchedEntry.exact && !isBlackOrWhite) {
+                if (isLight) hex = adjustColorTone(hex, { lighten: 0.32 });
+                else if (isDark) hex = adjustColorTone(hex, { darken: 0.30 });
+            }
+            if (isMatte && !isBlackOrWhite) {
+                hex = adjustColorTone(hex, { matte: true });
+            }
+            return hex;
+        }
+
+        function findUncoloredFilaments() {
+            return state.filaments.filter(item => {
+                if (String(item.colorHex || '').toLowerCase() !== '#1e293b') return false;
+                const name = String(item.colorName || '').toLowerCase();
+                if (/黑|black|炭|碳/.test(name)) return false;
+                const guessed = guessColorHex(item.colorName);
+                return guessed && guessed.toLowerCase() !== '#1e293b';
+            });
+        }
+
         function normalizeFilament(raw) {
             const totalWeight = Math.max(1, Number(raw.totalWeight) || 1000);
             let unopenedCount = Number(raw.unopenedCount);
@@ -772,7 +955,6 @@
             const hasNewFields = raw.unopenedCount !== undefined && raw.unopenedCount !== '' && !isNaN(unopenedCount);
 
             if (!hasNewFields) {
-                // 舊版資料轉換
                 const legacyRem = Math.max(0, Number(raw.remainingWeight) || 0);
                 if (legacyRem === 0) {
                     unopenedCount = 0;
@@ -801,6 +983,7 @@
                 brand: String(raw.brand || '未分類').trim(),
                 material: String(raw.material || 'PLA').trim(),
                 colorName: String(raw.colorName || '未命名').trim(),
+                sku: String(raw.sku || '').trim().toUpperCase(),
                 colorHex: /^#[0-9a-fA-F]{6}$/.test(String(raw.colorHex || '')) ? String(raw.colorHex) : '#1e293b',
                 totalWeight,
                 unopenedCount,
@@ -821,18 +1004,15 @@
             const thresh = Number(item.lowThreshold !== undefined ? item.lowThreshold : 500);
             const unopened = Number(item.unopenedCount) || 0;
             if (rem <= 0) return 'empty';
-            // 只要「全新未拆 <= 1 捲」或總剩餘重量低於自訂警戒重量，即標記為低庫存 / 待補貨
             if (unopened <= 1 || rem <= thresh) return 'low';
             return 'ok';
         }
 
-        // 產生耗材比對鍵值（忽略前後空白與大小寫）
         function getFilamentKey(item) {
             const norm = s => String(s || '').trim().toLowerCase();
             return [norm(item.colorName), norm(item.material), norm(item.brand), norm(item.diameter)].join('||');
         }
 
-        // 偵測目前清單中的重複品項群組
         function findDuplicateGroups() {
             const map = new Map();
             state.filaments.forEach(item => {
@@ -847,7 +1027,6 @@
             return groups;
         }
 
-        // 取得所有已記憶的品牌（結合現有庫存與 localStorage 歷史）
         function getKnownBrands() {
             const set = new Set();
             try {
@@ -876,7 +1055,6 @@
             } catch (e) {}
         }
 
-        // 渲染品牌下拉選單與常用快捷膠囊
         function renderBrandSuggestions(filterText = '') {
             const brands = getKnownBrands();
             const q = String(filterText || '').trim().toLowerCase();
@@ -904,6 +1082,24 @@
                 `).join('');
             } else {
                 pills.innerHTML = '';
+            }
+        }
+
+        function renderQuickColorSwatches() {
+            const container = document.getElementById('quick-color-swatches');
+            if (!container) return;
+            container.innerHTML = QUICK_SWATCHES.map(sw => `
+                <button type="button" data-swatch-hex="${sw.hex}" title="${escapeHtml(sw.name)} (${sw.hex})" class="quick-swatch-btn w-5 h-5 rounded-full border border-slate-300 hover:scale-125 transition-transform shadow-sm" style="background-color: ${sw.hex}"></button>
+            `).join('');
+        }
+
+        function applyColorToForm(hex, isAuto = false) {
+            const clean = String(hex || '#1e293b').toLowerCase();
+            document.getElementById('field-colorHex').value = clean;
+            document.getElementById('field-colorHexText').value = clean.toUpperCase();
+            const badge = document.getElementById('auto-color-badge');
+            if (badge) {
+                badge.classList.toggle('hidden', !isAuto);
             }
         }
 
@@ -1081,12 +1277,35 @@
         }
 
         // ==========================================
-        // 4. 核心資料操作 (CRUD、扣重、拆封、進貨、整合)
+        // 4. 核心資料操作 (CRUD、扣重、拆封、進貨、整合、補色)
         // ==========================================
+        async function autoFillMissingColors() {
+            const targets = findUncoloredFilaments();
+            if (targets.length === 0) return;
+
+            let updatedCount = 0;
+            targets.forEach(item => {
+                const guessed = guessColorHex(item.colorName);
+                if (guessed) {
+                    item.colorHex = guessed;
+                    item.updatedAt = new Date().toISOString();
+                    updatedCount++;
+                }
+            });
+
+            if (updatedCount > 0) {
+                pushLog(`智慧色票補齊 (${updatedCount} 項)`, 'auto-color', '補齊色票', 0, `依顏色名稱自動配對 ${updatedCount} 筆耗材色號`);
+                saveLocalCache();
+                renderAll();
+                await syncToCloud();
+                showToast(`已自動為 ${updatedCount} 項耗材配對好色票並同步！`);
+            }
+        }
+
         async function upsertFilament(raw, isEdit, autoMerge = true) {
             const filament = normalizeFilament({ ...raw, updatedAt: new Date().toISOString() });
             saveBrandToHistory(filament.brand);
-            const label = `${filament.brand} ${filament.material} - ${filament.colorName}`;
+            const label = `${filament.brand} ${filament.material} - ${filament.colorName}${filament.sku ? ` [${filament.sku}]` : ''}`;
 
             if (isEdit) {
                 const idx = state.filaments.findIndex(f => f.id === filament.id);
@@ -1099,7 +1318,6 @@
                 return;
             }
 
-            // 新增模式：檢查是否自動合併相同品項
             if (autoMerge) {
                 const key = getFilamentKey(filament);
                 const existing = state.filaments.find(f => getFilamentKey(f) === key);
@@ -1111,6 +1329,9 @@
                     existing.remainingWeight = (existing.unopenedCount * existing.totalWeight) + existing.openedRemainingWeight;
                     if (filament.purchaseDate && filament.purchaseDate > (existing.purchaseDate || '')) {
                         existing.purchaseDate = filament.purchaseDate;
+                    }
+                    if (!existing.sku && filament.sku) {
+                        existing.sku = filament.sku;
                     }
                     if (existing.location === '未指定' && filament.location !== '未指定') {
                         existing.location = filament.location;
@@ -1154,6 +1375,9 @@
                     primary.openedRemainingWeight += dup.openedRemainingWeight;
                     if (dup.purchaseDate && dup.purchaseDate > (primary.purchaseDate || '')) {
                         primary.purchaseDate = dup.purchaseDate;
+                    }
+                    if (!primary.sku && dup.sku) {
+                        primary.sku = dup.sku;
                     }
                     if (primary.location === '未指定' && dup.location !== '未指定') {
                         primary.location = dup.location;
@@ -1217,7 +1441,6 @@
             const deduct = Math.max(1, Math.round(Number(amount) || 0));
             let autoOpenedCount = 0;
 
-            // 若已拆重量不足且還有全新未拆，自動拆封直到足夠或無未拆
             while (target.openedRemainingWeight < deduct && target.unopenedCount > 0) {
                 target.unopenedCount -= 1;
                 target.openedCount += 1;
@@ -1264,10 +1487,10 @@
         async function loadSampleData() {
             const today = getTodayStr();
             const samples = [
-                { brand: '啟龐', material: 'PLA', colorName: '消光黑', colorHex: '#1e293b', totalWeight: 1000, unopenedCount: 2, openedCount: 1, openedRemainingWeight: 420, lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 A1', purchaseDate: today, notes: '噴頭 210°C / 熱床 60°C' },
-                { brand: 'R3D', material: 'PLA', colorName: '啞光 仿木色', colorHex: '#b48a64', totalWeight: 1000, unopenedCount: 1, openedCount: 0, openedRemainingWeight: 0, lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 A2', purchaseDate: today, notes: '' },
-                { brand: '啟龐', material: 'PETG', colorName: '透明藍', colorHex: '#0284c7', totalWeight: 1000, unopenedCount: 0, openedCount: 1, openedRemainingWeight: 180, lowThreshold: 300, diameter: '1.75mm', location: 'AMS 插槽 2', purchaseDate: today, notes: '使用前建議烘乾 4 小時' },
-                { brand: 'Bambu Lab', material: 'PLA', colorName: '玉石白', colorHex: '#f1f5f9', totalWeight: 1000, unopenedCount: 0, openedCount: 0, openedRemainingWeight: 0, lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 B1', purchaseDate: today, notes: '常用色，需盡快補貨' }
+                { brand: '啟龐', material: 'PLA', colorName: '消光黑', sku: 'NPLA002', colorHex: '#1e293b', totalWeight: 1000, unopenedCount: 2, openedCount: 1, openedRemainingWeight: 420, lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 A1', purchaseDate: today, notes: '噴頭 210°C / 熱床 60°C' },
+                { brand: 'R3D', material: 'PLA', colorName: '啞光 仿木色', sku: 'RPLA018', colorHex: '#b48a64', totalWeight: 1000, unopenedCount: 1, openedCount: 0, openedRemainingWeight: 0, lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 A2', purchaseDate: today, notes: '' },
+                { brand: '啟龐', material: 'PETG', colorName: '透明藍', sku: 'NPETG09', colorHex: '#0284c7', totalWeight: 1000, unopenedCount: 0, openedCount: 1, openedRemainingWeight: 180, lowThreshold: 300, diameter: '1.75mm', location: 'AMS 插槽 2', purchaseDate: today, notes: '使用前建議烘乾 4 小時' },
+                { brand: 'Bambu Lab', material: 'PLA', colorName: '黃色', sku: 'NPLA005', colorHex: '#eab308', totalWeight: 1000, unopenedCount: 0, openedCount: 0, openedRemainingWeight: 0, lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 B1', purchaseDate: today, notes: '噴頭 190-210°C / 熱床 50-70°C' }
             ].map(normalizeFilament);
 
             state.filaments = samples;
@@ -1285,6 +1508,7 @@
         function renderAll() {
             renderKPIs();
             renderDuplicateBanner();
+            renderAutoColorBanner();
             renderMaterialPills();
             renderInventory();
             renderRestockTab();
@@ -1304,6 +1528,21 @@
             const more = groups.length > 3 ? ` 等 ${groups.length} 組` : '';
             document.getElementById('duplicate-banner-text').textContent = `發現 ${names}${more} 有重複卡片，可一鍵累加捲數並整合。`;
             document.getElementById('btn-merge-label').textContent = `一鍵整合重複品項 (${groups.length} 組)`;
+            banner.classList.remove('hidden');
+        }
+
+        function renderAutoColorBanner() {
+            const targets = findUncoloredFilaments();
+            const banner = document.getElementById('auto-color-banner');
+            if (!banner) return;
+            if (targets.length === 0) {
+                banner.classList.add('hidden');
+                return;
+            }
+            const names = targets.slice(0, 4).map(t => t.colorName).join('、');
+            const more = targets.length > 4 ? ` 等 ${targets.length} 項` : '';
+            document.getElementById('auto-color-banner-text').textContent = `偵測到 ${names}${more} 目前仍為預設黑色圓點，可一鍵依名稱自動配對對應色票。`;
+            document.getElementById('btn-auto-color-label').textContent = `一鍵自動補齊色票 (${targets.length} 項)`;
             banner.classList.remove('hidden');
         }
 
@@ -1331,7 +1570,6 @@
             document.getElementById('kpi-alert-count').textContent = formatNumber(alertTotal);
             document.getElementById('kpi-alert-detail').textContent = `低庫存 ${lowCount} · 已用完 ${emptyCount}`;
 
-            // 待補貨分頁紅點
             const badge = document.getElementById('tab-restock-badge');
             if (alertTotal > 0) {
                 badge.textContent = alertTotal;
@@ -1340,7 +1578,6 @@
                 badge.classList.add('hidden');
             }
 
-            // 低庫存警示橫幅
             const banner = document.getElementById('low-stock-banner');
             if (alertTotal > 0) {
                 document.getElementById('low-stock-banner-text').textContent = `目前有 ${emptyCount} 項耗材已用完、${lowCount} 項全新未拆 ≤ 1 捲或低於警戒值，建議盡早安排補貨。`;
@@ -1373,7 +1610,7 @@
                 if (state.filterStatus === 'has-unopened' && item.unopenedCount <= 0) return false;
 
                 if (q) {
-                    const hay = `${item.brand} ${item.material} ${item.colorName} ${item.location} ${item.purchaseDate} ${item.notes} ${item.diameter}`.toLowerCase();
+                    const hay = `${item.brand} ${item.material} ${item.colorName} ${item.sku} ${item.location} ${item.purchaseDate} ${item.notes} ${item.diameter}`.toLowerCase();
                     if (!hay.includes(q)) return false;
                 }
                 return true;
@@ -1442,6 +1679,7 @@
                                     <span>${escapeHtml(item.brand)}</span>
                                     <span>·</span>
                                     <span>${escapeHtml(item.diameter)}</span>
+                                    ${item.sku ? `<span class="px-1.5 py-0.5 font-mono text-[11px] font-semibold rounded bg-slate-100 text-slate-600 border border-slate-200/80">SKU: ${escapeHtml(item.sku)}</span>` : ''}
                                 </div>
                             </div>
                         </div>
@@ -1537,6 +1775,7 @@
                         <div class="min-w-0">
                             <div class="flex items-center gap-2">
                                 <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.colorName)}</span>
+                                ${item.sku ? `<span class="px-1.5 py-0.5 font-mono text-[11px] font-semibold rounded bg-slate-100 text-slate-600">${escapeHtml(item.sku)}</span>` : ''}
                                 <span class="px-2 py-0.5 text-[11px] font-bold rounded-full ${isEmpty ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${isEmpty ? '已用完' : '待補貨'}</span>
                             </div>
                             <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.brand)} · ${escapeHtml(item.material)} · ${escapeHtml(item.diameter)} ｜ 全新 ${item.unopenedCount} 捲 / 已拆 ${item.openedCount} 捲（剩餘 <strong>${formatNumber(item.remainingWeight)}g</strong>）</p>
@@ -1607,15 +1846,18 @@
             document.getElementById('form-filament').reset();
             const title = document.getElementById('modal-filament-title');
             const autoMergeBox = document.getElementById('auto-merge-container');
+            document.getElementById('auto-color-badge').classList.add('hidden');
+
             if (item) {
                 title.textContent = '編輯耗材資料';
                 autoMergeBox.classList.add('hidden');
+                state.isColorManuallyPicked = true;
                 document.getElementById('field-id').value = item.id;
                 document.getElementById('field-colorName').value = item.colorName;
-                document.getElementById('field-colorHex').value = item.colorHex;
-                document.getElementById('field-colorHexText').value = item.colorHex.toUpperCase();
+                applyColorToForm(item.colorHex, false);
                 document.getElementById('field-material').value = item.material;
                 document.getElementById('field-brand').value = item.brand;
+                document.getElementById('field-sku').value = item.sku || '';
                 document.getElementById('field-diameter').value = item.diameter;
                 document.getElementById('field-location').value = item.location === '未指定' ? '' : item.location;
                 document.getElementById('field-totalWeight').value = item.totalWeight;
@@ -1628,10 +1870,11 @@
             } else {
                 title.textContent = '新增耗材';
                 autoMergeBox.classList.remove('hidden');
+                state.isColorManuallyPicked = false;
                 document.getElementById('field-autoMerge').checked = true;
                 document.getElementById('field-id').value = '';
-                document.getElementById('field-colorHex').value = '#1e293b';
-                document.getElementById('field-colorHexText').value = '#1E293B';
+                document.getElementById('field-sku').value = '';
+                applyColorToForm('#1e293b', false);
                 document.getElementById('field-totalWeight').value = 1000;
                 document.getElementById('field-purchaseDate').value = getTodayStr();
                 document.getElementById('field-unopenedCount').value = 1;
@@ -1639,6 +1882,7 @@
                 document.getElementById('field-openedRemainingWeight').value = 0;
                 document.getElementById('field-lowThreshold').value = 500;
             }
+            renderQuickColorSwatches();
             renderBrandSuggestions('');
             document.getElementById('brand-dropdown-list').classList.add('hidden');
             updateFormStockSummary();
@@ -1742,9 +1986,9 @@
                 showToast('目前沒有可匯出的資料', 'info');
                 return;
             }
-            const headers = ['品牌', '材質', '顏色名稱', '線徑', '單捲重量(g)', '全新未拆(捲)', '已拆用(捲)', '已拆剩餘(g)', '總剩餘(g)', '警戒值(g)', '存放位置', '新進日期', '備註'];
+            const headers = ['品牌', '材質', '顏色名稱', 'SKU 料號', '線徑', '單捲重量(g)', '全新未拆(捲)', '已拆用(捲)', '已拆剩餘(g)', '總剩餘(g)', '警戒值(g)', '存放位置', '新進日期', '備註'];
             const rows = state.filaments.map(f => [
-                f.brand, f.material, f.colorName, f.diameter, f.totalWeight,
+                f.brand, f.material, f.colorName, f.sku, f.diameter, f.totalWeight,
                 f.unopenedCount, f.openedCount, f.openedRemainingWeight,
                 f.remainingWeight, f.lowThreshold, f.location, f.purchaseDate, f.notes
             ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
@@ -1786,7 +2030,8 @@
                 `【3D 列印耗材待補貨清單】(${getTodayStr()})`,
                 ...list.map((f, i) => {
                     const tag = getFilamentStatus(f) === 'empty' ? '[已用完]' : '[待補貨]';
-                    return `${i + 1}. ${tag} ${f.brand} ${f.material} - ${f.colorName} (${f.diameter})｜全新 ${f.unopenedCount} 捲、已拆 ${f.openedCount} 捲（剩餘 ${f.remainingWeight}g）`;
+                    const skuText = f.sku ? ` [SKU: ${f.sku}]` : '';
+                    return `${i + 1}. ${tag} ${f.brand} ${f.material} - ${f.colorName}${skuText} (${f.diameter})｜全新 ${f.unopenedCount} 捲、已拆 ${f.openedCount} 捲（剩餘 ${f.remainingWeight}g）`;
                 })
             ];
             try {
@@ -1801,26 +2046,24 @@
         // 8. 初始化與事件綁定
         // ==========================================
         function bindEvents() {
-            // 導覽與分頁
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 btn.addEventListener('click', () => switchTab(btn.dataset.tab));
             });
 
-            document.getElementById('btn-open-add').addEventListener('click', () => openFilamentModal(null));
-            document.getElementById('btn-empty-add').addEventListener('click', () => openFilamentModal(null));
-            document.getElementById('btn-open-cloud').addEventListener('click', openCloudModal);
-            document.getElementById('btn-status-badge').addEventListener('click', openCloudModal);
-            document.getElementById('btn-manual-sync').addEventListener('click', () => fetchFromCloud(true));
+            document.getElementById('btn-open-add')?.addEventListener('click', () => openFilamentModal(null));
+            document.getElementById('btn-empty-add')?.addEventListener('click', () => openFilamentModal(null));
+            document.getElementById('btn-open-cloud')?.addEventListener('click', openCloudModal);
+            document.getElementById('btn-status-badge')?.addEventListener('click', openCloudModal);
+            document.getElementById('btn-manual-sync')?.addEventListener('click', () => fetchFromCloud(true));
 
-            // 範例資料與匯出入
-            document.getElementById('btn-toolbar-sample').addEventListener('click', loadSampleData);
-            document.getElementById('btn-empty-sample').addEventListener('click', loadSampleData);
-            document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
-            document.getElementById('btn-export-json').addEventListener('click', exportJSON);
-            document.getElementById('btn-import-json').addEventListener('click', () => {
-                document.getElementById('input-import-json').click();
+            document.getElementById('btn-toolbar-sample')?.addEventListener('click', loadSampleData);
+            document.getElementById('btn-empty-sample')?.addEventListener('click', loadSampleData);
+            document.getElementById('btn-export-csv')?.addEventListener('click', exportCSV);
+            document.getElementById('btn-export-json')?.addEventListener('click', exportJSON);
+            document.getElementById('btn-import-json')?.addEventListener('click', () => {
+                document.getElementById('input-import-json')?.click();
             });
-            document.getElementById('input-import-json').addEventListener('change', async (e) => {
+            document.getElementById('input-import-json')?.addEventListener('change', async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
                 try {
@@ -1841,37 +2084,38 @@
                 }
             });
 
-            // 警示橫幅按鈕
-            document.getElementById('btn-banner-filter-low').addEventListener('click', () => {
+            document.getElementById('btn-banner-filter-low')?.addEventListener('click', () => {
                 switchTab('inventory');
                 state.filterStatus = 'low';
                 document.getElementById('filter-status').value = 'low';
                 renderInventory();
             });
-            document.getElementById('btn-banner-restock').addEventListener('click', () => switchTab('restock'));
-            document.getElementById('btn-copy-shopping-list').addEventListener('click', copyShoppingList);
+            document.getElementById('btn-banner-restock')?.addEventListener('click', () => switchTab('restock'));
+            document.getElementById('btn-copy-shopping-list')?.addEventListener('click', copyShoppingList);
 
-            // 搜尋、篩選、排序
-            document.getElementById('search-input').addEventListener('input', (e) => {
+            // 一鍵自動補齊現有卡片色票
+            document.getElementById('btn-auto-fill-colors')?.addEventListener('click', autoFillMissingColors);
+
+            document.getElementById('search-input')?.addEventListener('input', (e) => {
                 state.searchQuery = e.target.value;
                 renderInventory();
             });
-            document.getElementById('filter-status').addEventListener('change', (e) => {
+            document.getElementById('filter-status')?.addEventListener('change', (e) => {
                 state.filterStatus = e.target.value;
                 renderInventory();
             });
-            document.getElementById('sort-select').addEventListener('change', (e) => {
+            document.getElementById('sort-select')?.addEventListener('change', (e) => {
                 state.sortBy = e.target.value;
                 renderInventory();
             });
-            document.getElementById('material-pills').addEventListener('click', (e) => {
+            document.getElementById('material-pills')?.addEventListener('click', (e) => {
                 const btn = e.target.closest('.material-pill-btn');
                 if (!btn) return;
                 state.filterMaterial = btn.dataset.material;
                 renderMaterialPills();
                 renderInventory();
             });
-            document.getElementById('btn-reset-filters').addEventListener('click', () => {
+            document.getElementById('btn-reset-filters')?.addEventListener('click', () => {
                 state.searchQuery = '';
                 state.filterMaterial = '全部';
                 state.filterStatus = 'all';
@@ -1881,7 +2125,6 @@
                 renderInventory();
             });
 
-            // 卡片與待補貨清單動作委派
             const handleCardAction = async (e) => {
                 const btn = e.target.closest('.card-action-btn');
                 if (!btn) return;
@@ -1896,25 +2139,60 @@
                 else if (action === 'edit') openFilamentModal(item);
                 else if (action === 'delete') openDeleteModal(item);
             };
-            document.getElementById('inventory-card-grid').addEventListener('click', handleCardAction);
-            document.getElementById('restock-list-container').addEventListener('click', handleCardAction);
+            document.getElementById('inventory-card-grid')?.addEventListener('click', handleCardAction);
+            document.getElementById('restock-list-container')?.addEventListener('click', handleCardAction);
 
-            // 關閉 Modal
             document.querySelectorAll('.close-modal').forEach(btn => btn.addEventListener('click', closeAllModals));
 
-            // 色票同步
+            // 智慧顏色辨識與手動選色互動
+            const colorNameInput = document.getElementById('field-colorName');
             const hexPicker = document.getElementById('field-colorHex');
             const hexText = document.getElementById('field-colorHexText');
-            hexPicker.addEventListener('input', () => { hexText.value = hexPicker.value.toUpperCase(); });
-            hexText.addEventListener('input', () => {
-                if (/^#[0-9a-fA-F]{6}$/.test(hexText.value)) hexPicker.value = hexText.value;
+
+            colorNameInput?.addEventListener('input', () => {
+                if (state.isColorManuallyPicked) return;
+                const guessed = guessColorHex(colorNameInput.value);
+                if (guessed) {
+                    applyColorToForm(guessed, true);
+                } else {
+                    document.getElementById('auto-color-badge')?.classList.add('hidden');
+                }
+            });
+
+            document.getElementById('btn-guess-color-now')?.addEventListener('click', () => {
+                const guessed = guessColorHex(colorNameInput.value);
+                if (guessed) {
+                    state.isColorManuallyPicked = false;
+                    applyColorToForm(guessed, true);
+                    showToast(`已依「${colorNameInput.value}」自動辨識色號 ${guessed.toUpperCase()}`);
+                } else {
+                    showToast('找不到相符的顏色關鍵字，請點選下方常用色票或自行挑選', 'info');
+                }
+            });
+
+            hexPicker?.addEventListener('input', () => {
+                state.isColorManuallyPicked = true;
+                applyColorToForm(hexPicker.value, false);
+            });
+            hexText?.addEventListener('input', () => {
+                if (/^#[0-9a-fA-F]{6}$/.test(hexText.value)) {
+                    state.isColorManuallyPicked = true;
+                    hexPicker.value = hexText.value;
+                    document.getElementById('auto-color-badge')?.classList.add('hidden');
+                }
+            });
+            document.getElementById('quick-color-swatches')?.addEventListener('click', (e) => {
+                const btn = e.target.closest('.quick-swatch-btn');
+                if (!btn) return;
+                state.isColorManuallyPicked = true;
+                applyColorToForm(btn.dataset.swatchHex, false);
             });
 
             // 表單庫存即時試算與 +1/+3/+5 快捷鍵
             ['field-totalWeight', 'field-unopenedCount', 'field-openedCount', 'field-openedRemainingWeight'].forEach(id => {
-                document.getElementById(id).addEventListener('input', updateFormStockSummary);
+                document.getElementById(id)?.addEventListener('input', updateFormStockSummary);
             });
-            document.getElementById('field-openedCount').addEventListener('change', (e) => {
+            document.getElementById('field-openedCount')?.addEventListener('change', (e) => {
                 const opened = Math.max(0, Math.floor(Number(e.target.value) || 0));
                 const remInput = document.getElementById('field-openedRemainingWeight');
                 if (opened === 0) {
@@ -1936,47 +2214,46 @@
             const brandInput = document.getElementById('field-brand');
             const brandDropdown = document.getElementById('brand-dropdown-list');
             const brandToggleBtn = document.getElementById('btn-brand-dropdown-toggle');
+            const brandPills = document.getElementById('brand-quick-pills');
 
-            brandInput.addEventListener('focus', () => {
+            brandInput?.addEventListener('focus', () => {
                 renderBrandSuggestions(brandInput.value);
-                brandDropdown.classList.remove('hidden');
+                brandDropdown?.classList.remove('hidden');
             });
-            brandInput.addEventListener('input', () => {
+            brandInput?.addEventListener('input', () => {
                 renderBrandSuggestions(brandInput.value);
-                brandDropdown.classList.remove('hidden');
+                brandDropdown?.classList.remove('hidden');
             });
-            brandToggleBtn.addEventListener('click', (e) => {
+            brandToggleBtn?.addEventListener('click', (e) => {
                 e.stopPropagation();
                 renderBrandSuggestions('');
-                brandDropdown.classList.toggle('hidden');
+                brandDropdown?.classList.toggle('hidden');
             });
-            brandDropdown.addEventListener('click', (e) => {
+            brandDropdown?.addEventListener('click', (e) => {
                 const btn = e.target.closest('.brand-option-btn');
                 if (!btn) return;
                 brandInput.value = btn.dataset.brandOption;
                 brandDropdown.classList.add('hidden');
             });
-            document.getElementById('brand-quick-pills').addEventListener('click', (e) => {
+            brandPills?.addEventListener('click', (e) => {
                 const btn = e.target.closest('.brand-pill-btn');
                 if (!btn) return;
                 brandInput.value = btn.dataset.brandPill;
-                brandDropdown.classList.add('hidden');
+                brandDropdown?.classList.add('hidden');
             });
             document.addEventListener('click', (e) => {
                 if (!e.target.closest('#field-brand') && !e.target.closest('#brand-dropdown-list') && !e.target.closest('#btn-brand-dropdown-toggle')) {
-                    brandDropdown.classList.add('hidden');
+                    brandDropdown?.classList.add('hidden');
                 }
             });
 
-            // 一鍵整合重複品項
-            document.getElementById('btn-open-merge-modal').addEventListener('click', openMergeDuplicatesModal);
-            document.getElementById('btn-confirm-merge').addEventListener('click', async () => {
+            document.getElementById('btn-open-merge-modal')?.addEventListener('click', openMergeDuplicatesModal);
+            document.getElementById('btn-confirm-merge')?.addEventListener('click', async () => {
                 await mergeDuplicateGroups();
                 closeAllModals();
             });
 
-            // 新增 / 編輯提交
-            document.getElementById('form-filament').addEventListener('submit', async (e) => {
+            document.getElementById('form-filament')?.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const id = document.getElementById('field-id').value || null;
                 const autoMerge = document.getElementById('field-autoMerge').checked;
@@ -1986,6 +2263,7 @@
                     colorHex: document.getElementById('field-colorHex').value,
                     material: document.getElementById('field-material').value,
                     brand: document.getElementById('field-brand').value,
+                    sku: document.getElementById('field-sku').value,
                     diameter: document.getElementById('field-diameter').value,
                     location: document.getElementById('field-location').value,
                     totalWeight: document.getElementById('field-totalWeight').value,
@@ -1999,13 +2277,12 @@
                 closeAllModals();
             });
 
-            // 快速扣重快捷鍵與提交
             document.querySelectorAll('.btn-deduct-quick').forEach(btn => {
                 btn.addEventListener('click', () => {
                     document.getElementById('deduct-amount').value = btn.dataset.deductVal;
                 });
             });
-            document.getElementById('form-deduct').addEventListener('submit', async (e) => {
+            document.getElementById('form-deduct')?.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const id = document.getElementById('deduct-id').value;
                 const amount = document.getElementById('deduct-amount').value;
@@ -2014,14 +2291,13 @@
                 closeAllModals();
             });
 
-            // 進貨快捷鍵與提交
             document.querySelectorAll('.btn-restock-quick').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const input = document.getElementById('restock-in-count');
                     input.value = Math.max(0, Number(input.value) || 0) + Number(btn.dataset.restockAdd);
                 });
             });
-            document.getElementById('form-restock-in').addEventListener('submit', async (e) => {
+            document.getElementById('form-restock-in')?.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const id = document.getElementById('restock-in-id').value;
                 const count = document.getElementById('restock-in-count').value;
@@ -2031,8 +2307,7 @@
                 closeAllModals();
             });
 
-            // 刪除確認
-            document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
+            document.getElementById('btn-confirm-delete')?.addEventListener('click', async () => {
                 if (state.pendingDeleteId) {
                     await deleteFilament(state.pendingDeleteId);
                     state.pendingDeleteId = null;
@@ -2040,8 +2315,7 @@
                 closeAllModals();
             });
 
-            // 雲端設定操作
-            document.getElementById('btn-cloud-save-test').addEventListener('click', async () => {
+            document.getElementById('btn-cloud-save-test')?.addEventListener('click', async () => {
                 const url = document.getElementById('cloud-gas-url').value.trim();
                 const op = document.getElementById('cloud-operator-name').value.trim();
                 if (!url) {
@@ -2056,9 +2330,9 @@
                 if (ok) updateSyncStatusUI();
             });
 
-            document.getElementById('btn-cloud-resync').addEventListener('click', () => fetchFromCloud(true));
+            document.getElementById('btn-cloud-resync')?.addEventListener('click', () => fetchFromCloud(true));
 
-            document.getElementById('btn-cloud-upload-local').addEventListener('click', async () => {
+            document.getElementById('btn-cloud-upload-local')?.addEventListener('click', async () => {
                 const url = document.getElementById('cloud-gas-url').value.trim() || state.gasUrl;
                 const op = document.getElementById('cloud-operator-name').value.trim();
                 if (!url) {
@@ -2073,7 +2347,7 @@
                 if (ok) showToast('已將本機資料完整上傳至 Google 試算表！');
             });
 
-            document.getElementById('btn-copy-team-link').addEventListener('click', async () => {
+            document.getElementById('btn-copy-team-link')?.addEventListener('click', async () => {
                 if (!state.gasUrl) return;
                 const base = window.location.origin + window.location.pathname;
                 const teamUrl = `${base}?api=${encodeURIComponent(state.gasUrl)}`;
@@ -2085,7 +2359,7 @@
                 }
             });
 
-            document.getElementById('btn-cloud-disconnect').addEventListener('click', () => {
+            document.getElementById('btn-cloud-disconnect')?.addEventListener('click', () => {
                 state.gasUrl = '';
                 state.cloudConnected = false;
                 localStorage.removeItem(STORAGE_KEYS.GAS_URL);
@@ -2096,7 +2370,6 @@
         }
 
         async function initApp() {
-            // 1. 讀取本機設定與網址 ?api= 參數
             const params = new URLSearchParams(window.location.search);
             const urlApi = params.get('api');
             state.operatorName = localStorage.getItem(STORAGE_KEYS.OPERATOR) || '';
@@ -2108,13 +2381,11 @@
                 state.gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || '';
             }
 
-            // 2. 先載入本機快取並渲染，避免白屏
             loadLocalCache();
             bindEvents();
             updateSyncStatusUI();
             renderAll();
 
-            // 3. 若已設定雲端網址，自動拉取最新試算表資料
             if (state.gasUrl) {
                 await fetchFromCloud(false);
             }
