@@ -149,10 +149,10 @@
             </div>
         </div>
 
-        <!-- 儀表板統計卡片 (4張) -->
+        <!-- 儀表板統計卡片 (4張，支援點擊篩選明細) -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <!-- 1. 全新未拆總捲數 -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <button id="kpi-card-unopened" type="button" class="text-left bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-emerald-300 active:scale-[0.99] transition-all cursor-pointer">
                 <div class="flex items-center justify-between">
                     <span class="text-xs sm:text-sm font-medium text-slate-500">全新未拆總捲數</span>
                     <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -163,10 +163,11 @@
                     <span id="kpi-unopened-spools" class="text-2xl sm:text-3xl font-bold text-slate-900">0</span>
                     <span class="text-xs text-slate-500">捲</span>
                 </div>
-            </div>
+                <div class="text-[11px] text-emerald-600/80 font-medium mt-1">點擊查看明細 ›</div>
+            </button>
 
             <!-- 2. 已拆用總捲數 -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <button id="kpi-card-opened" type="button" class="text-left bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-sky-300 active:scale-[0.99] transition-all cursor-pointer">
                 <div class="flex items-center justify-between">
                     <span class="text-xs sm:text-sm font-medium text-slate-500">已拆用總捲數</span>
                     <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
@@ -177,10 +178,11 @@
                     <span id="kpi-opened-spools" class="text-2xl sm:text-3xl font-bold text-slate-900">0</span>
                     <span class="text-xs text-slate-500">捲</span>
                 </div>
-            </div>
+                <div class="text-[11px] text-sky-600/80 font-medium mt-1">點擊查看明細 ›</div>
+            </button>
 
             <!-- 3. 總剩餘重量 -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <button id="kpi-card-all" type="button" class="text-left bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-indigo-300 active:scale-[0.99] transition-all cursor-pointer">
                 <div class="flex items-center justify-between">
                     <span class="text-xs sm:text-sm font-medium text-slate-500">總剩餘重量</span>
                     <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
@@ -192,10 +194,10 @@
                     <span class="text-xs text-slate-500">kg</span>
                 </div>
                 <div id="kpi-total-g" class="text-[11px] text-slate-400 mt-0.5">0 g</div>
-            </div>
+            </button>
 
             <!-- 4. 低庫存 / 已用完警示數 -->
-            <div class="bg-white rounded-2xl border border-amber-200 p-4 sm:p-5 shadow-sm bg-gradient-to-br from-white to-amber-50/40">
+            <button id="kpi-card-alert" type="button" class="text-left bg-white rounded-2xl border border-amber-200 p-4 sm:p-5 shadow-sm bg-gradient-to-br from-white to-amber-50/40 hover:shadow-md hover:border-amber-400 active:scale-[0.99] transition-all cursor-pointer">
                 <div class="flex items-center justify-between">
                     <span class="text-xs sm:text-sm font-medium text-amber-800">低庫存 / 已用完</span>
                     <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center">
@@ -207,7 +209,7 @@
                     <span class="text-xs text-amber-700/80">項需注意</span>
                 </div>
                 <div id="kpi-alert-detail" class="text-[11px] text-slate-500 mt-0.5">低庫存 0 · 已用完 0</div>
-            </div>
+            </button>
         </section>
 
         <!-- 分頁切換與匯入匯出工具列 -->
@@ -262,7 +264,9 @@
                             <option value="ok">庫存充足</option>
                             <option value="low">低庫存</option>
                             <option value="empty">已用完</option>
+                            <option value="alert">低庫存 / 已用完</option>
                             <option value="has-unopened">有未拆庫存</option>
+                            <option value="has-opened">已拆用中</option>
                         </select>
                         <select id="sort-select" class="flex-1 md:flex-none text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                             <option value="weight-asc">總剩餘重量：由少到多</option>
@@ -499,7 +503,7 @@
                 <div id="auto-merge-container" class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100">
                     <label class="flex items-center gap-2.5 text-xs font-semibold text-indigo-900 cursor-pointer select-none">
                         <input id="field-autoMerge" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 border-indigo-300 focus:ring-indigo-500">
-                        <span>若已有相同顏色、材質、品牌與線徑，自動合併數量</span>
+                        <span>若已有相同顏色、材質、品牌、線徑與 SKU 料號，自動合併數量</span>
                     </label>
                 </div>
 
@@ -713,7 +717,7 @@
             </div>
             <div class="p-6 overflow-y-auto space-y-3">
                 <p class="text-xs text-slate-600 leading-relaxed">
-                    系統將把以下相同「顏色、材質、品牌與線徑」的卡片合併為單一項目，自動累加全新未拆捲數、已拆用捲數與剩餘重量，並保留最新進貨日期與已設定的色票／存放位置：
+                    系統將把以下相同「顏色、材質、品牌、線徑與 SKU 料號」的卡片合併為單一項目，自動累加全新未拆捲數、已拆用捲數與剩餘重量，並保留最新進貨日期與已設定的色票／存放位置：
                 </p>
                 <div id="merge-preview-list" class="space-y-2"></div>
             </div>
@@ -1024,7 +1028,7 @@
 
         function getFilamentKey(item) {
             const norm = s => String(s || '').trim().toLowerCase();
-            return [norm(item.colorName), norm(item.material), norm(item.brand), norm(item.diameter)].join('||');
+            return [norm(item.colorName), norm(item.material), norm(item.brand), norm(item.diameter), norm(item.sku)].join('||');
         }
 
         function findDuplicateGroups() {
@@ -1538,7 +1542,7 @@
                 banner.classList.add('hidden');
                 return;
             }
-            const names = groups.slice(0, 3).map(g => `${g[0].colorName}(${g[0].brand} ${g[0].material})`).join('、');
+            const names = groups.slice(0, 3).map(g => `${g[0].colorName}(${g[0].brand} ${g[0].material}${g[0].sku ? ' · ' + g[0].sku : ''})`).join('、');
             const more = groups.length > 3 ? ` 等 ${groups.length} 組` : '';
             document.getElementById('duplicate-banner-text').textContent = `發現 ${names}${more} 有重複卡片，可一鍵累加捲數並整合。`;
             document.getElementById('btn-merge-label').textContent = `一鍵整合重複品項 (${groups.length} 組)`;
@@ -1621,7 +1625,9 @@
                 if (state.filterStatus === 'ok' && st !== 'ok') return false;
                 if (state.filterStatus === 'low' && st !== 'low') return false;
                 if (state.filterStatus === 'empty' && st !== 'empty') return false;
+                if (state.filterStatus === 'alert' && st === 'ok') return false;
                 if (state.filterStatus === 'has-unopened' && item.unopenedCount <= 0) return false;
+                if (state.filterStatus === 'has-opened' && item.openedCount <= 0) return false;
 
                 if (q) {
                     const hay = `${item.brand} ${item.material} ${item.colorName} ${item.sku} ${item.location} ${item.purchaseDate} ${item.notes} ${item.diameter}`.toLowerCase();
@@ -1631,20 +1637,38 @@
             });
 
             list.sort((a, b) => {
-                switch (state.sortBy) {
-                    case 'weight-asc': return a.remainingWeight - b.remainingWeight;
-                    case 'weight-desc': return b.remainingWeight - a.remainingWeight;
-                    case 'date-desc': return (b.purchaseDate || '').localeCompare(a.purchaseDate || '');
-                    case 'date-asc': return (a.purchaseDate || '').localeCompare(b.purchaseDate || '');
-                    case 'material': return a.material.localeCompare(b.material, 'zh-Hant-TW');
-                    case 'brand': return a.brand.localeCompare(b.brand, 'zh-Hant-TW');
-                    default: return 0;
-                }
+                if (state.sortBy === 'weight-asc') return a.remainingWeight - b.remainingWeight;
+                if (state.sortBy === 'weight-desc') return b.remainingWeight - a.remainingWeight;
+                if (state.sortBy === 'date-desc') return (b.purchaseDate || '').localeCompare(a.purchaseDate || '');
+                if (state.sortBy === 'date-asc') return (a.purchaseDate || '').localeCompare(b.purchaseDate || '');
+                if (state.sortBy === 'material') return a.material.localeCompare(b.material, 'zh-Hant-TW');
+                if (state.sortBy === 'brand') return a.brand.localeCompare(b.brand, 'zh-Hant-TW');
+                return 0;
             });
+
             return list;
         }
 
+        function updateKpiActiveStyles() {
+            const mappings = [
+                { id: 'kpi-card-unopened', status: 'has-unopened', ring: 'ring-2 ring-emerald-400 border-emerald-300' },
+                { id: 'kpi-card-opened', status: 'has-opened', ring: 'ring-2 ring-sky-400 border-sky-300' },
+                { id: 'kpi-card-alert', status: 'alert', ring: 'ring-2 ring-amber-400 border-amber-400' }
+            ];
+            mappings.forEach(({ id, status, ring }) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const classes = ring.split(' ');
+                if (state.filterStatus === status) {
+                    el.classList.add(...classes);
+                } else {
+                    el.classList.remove(...classes);
+                }
+            });
+        }
+
         function renderInventory() {
+            updateKpiActiveStyles();
             const grid = document.getElementById('inventory-card-grid');
             const emptyState = document.getElementById('empty-state');
             const noMatchState = document.getElementById('no-match-state');
@@ -1969,7 +1993,7 @@
                 return `
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
                     <div class="min-w-0">
-                        <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(first.colorName)} · ${escapeHtml(first.brand)} ${escapeHtml(first.material)} (${escapeHtml(first.diameter)})</div>
+                        <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(first.colorName)} · ${escapeHtml(first.brand)} ${escapeHtml(first.material)} (${escapeHtml(first.diameter)})${first.sku ? ` · SKU: ${escapeHtml(first.sku)}` : ''}</div>
                         <div class="text-[11px] text-slate-500 mt-0.5">${items.length} 張卡片 → 合併為全新 ${sumUnopened} 捲、已拆 ${sumOpened} 捲（共 ${formatNumber(sumWeight)}g）</div>
                     </div>
                 </div>`;
@@ -2100,12 +2124,27 @@
 
             document.getElementById('btn-banner-filter-low')?.addEventListener('click', () => {
                 switchTab('inventory');
-                state.filterStatus = 'low';
-                document.getElementById('filter-status').value = 'low';
+                state.filterStatus = 'alert';
+                document.getElementById('filter-status').value = 'alert';
                 renderInventory();
             });
             document.getElementById('btn-banner-restock')?.addEventListener('click', () => switchTab('restock'));
             document.getElementById('btn-copy-shopping-list')?.addEventListener('click', copyShoppingList);
+
+            // 點擊頂部 4 張統計卡片直接篩選對應耗材明細（再點一次可取消篩選）
+            const applyKpiFilter = (targetStatus) => {
+                switchTab('inventory');
+                const nextStatus = (targetStatus !== 'all' && state.filterStatus === targetStatus) ? 'all' : targetStatus;
+                state.filterStatus = nextStatus;
+                const selectEl = document.getElementById('filter-status');
+                if (selectEl) selectEl.value = nextStatus;
+                renderInventory();
+                document.getElementById('view-inventory')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            };
+            document.getElementById('kpi-card-unopened')?.addEventListener('click', () => applyKpiFilter('has-unopened'));
+            document.getElementById('kpi-card-opened')?.addEventListener('click', () => applyKpiFilter('has-opened'));
+            document.getElementById('kpi-card-all')?.addEventListener('click', () => applyKpiFilter('all'));
+            document.getElementById('kpi-card-alert')?.addEventListener('click', () => applyKpiFilter('alert'));
 
             // 一鍵自動補齊現有卡片色票
             document.getElementById('btn-auto-fill-colors')?.addEventListener('click', autoFillMissingColors);
