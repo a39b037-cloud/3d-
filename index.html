@@ -258,8 +258,8 @@
                         <input id="search-input" type="text" placeholder="搜尋品牌、顏色、SKU 料號、存放位置、新進日期或備註..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
                     </div>
 
-                    <div class="flex items-center gap-2">
-                        <select id="filter-status" class="flex-1 md:flex-none text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="filter-status" class="flex-1 sm:flex-none text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                             <option value="all">全部狀態</option>
                             <option value="ok">庫存充足</option>
                             <option value="low">低庫存</option>
@@ -268,7 +268,8 @@
                             <option value="has-unopened">有未拆庫存</option>
                             <option value="has-opened">已拆用中</option>
                         </select>
-                        <select id="sort-select" class="flex-1 md:flex-none text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <select id="sort-select" class="flex-1 sm:flex-none text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="color-family">依色系排列</option>
                             <option value="weight-asc">總剩餘重量：由少到多</option>
                             <option value="weight-desc">總剩餘重量：由多到少</option>
                             <option value="date-desc">新進日期：由新到舊</option>
@@ -276,6 +277,11 @@
                             <option value="material">材質排序</option>
                             <option value="brand">品牌排序</option>
                         </select>
+                        <!-- 依色系分組檢視切換按鈕 -->
+                        <button id="btn-toggle-color-group" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition-colors bg-indigo-600 text-white border-indigo-600 shadow-sm shrink-0">
+                            <i data-lucide="palette" class="w-4 h-4"></i>
+                            <span>依色系分組</span>
+                        </button>
                     </div>
                 </div>
 
@@ -308,8 +314,8 @@
                 <button id="btn-reset-filters" type="button" class="mt-3 text-sm font-semibold text-indigo-600 hover:text-indigo-700">重設所有篩選條件</button>
             </div>
 
-            <!-- 耗材卡片清單 -->
-            <div id="inventory-card-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            <!-- 耗材卡片清單（平鋪或依色系分組） -->
+            <div id="inventory-card-grid" class="space-y-6"></div>
         </section>
 
         <!-- ==================== 分頁 2：待補貨清單 ==================== -->
@@ -379,8 +385,11 @@
                         <div class="sm:col-span-5">
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">色票圓點（自動辨識）</label>
                             <div class="flex items-center gap-1.5">
-                                <input id="field-colorHex" type="color" value="#1e293b" class="w-10 h-9 p-0.5 border border-slate-200 rounded-lg cursor-pointer shrink-0">
-                                <input id="field-colorHexText" type="text" value="#1E293B" maxlength="7" class="w-full px-2.5 py-2 text-xs font-mono uppercase border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <input type="hidden" id="field-colorValue" value="#1e293b">
+                                <div id="field-colorPreview" title="點擊自訂單色" class="w-10 h-9 rounded-lg border border-slate-200 spool-swatch shrink-0 cursor-pointer relative overflow-hidden" style="background: #1e293b">
+                                    <input id="field-colorHex" type="color" value="#1e293b" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer">
+                                </div>
+                                <input id="field-colorHexText" type="text" value="#1E293B" maxlength="20" class="w-full px-2.5 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 <button id="btn-guess-color-now" type="button" title="依顏色名稱自動辨識色號" class="p-2 text-fuchsia-600 bg-fuchsia-50 hover:bg-fuchsia-100 border border-fuchsia-200 rounded-xl shrink-0 transition-colors">
                                     <i data-lucide="wand-2" class="w-4 h-4"></i>
                                 </button>
@@ -410,9 +419,9 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">品牌 *</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">品牌</label>
                         <div class="relative">
-                            <input id="field-brand" type="text" required autocomplete="off" placeholder="點選或輸入新品牌（例如：啟龐、R3D）" class="w-full pl-3.5 pr-9 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <input id="field-brand" type="text" autocomplete="off" placeholder="選填，點選或輸入新品牌（忘記可留空）" class="w-full pl-3.5 pr-9 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                             <button id="btn-brand-dropdown-toggle" type="button" title="展開已記憶的品牌" class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-indigo-600 rounded-lg transition-colors">
                                 <i data-lucide="chevron-down" class="w-4 h-4"></i>
                             </button>
@@ -734,18 +743,62 @@
     <!-- ==================== 應用程式腳本 ==================== -->
     <script>
         // ==========================================
-        // 1. 常數、智慧色號字典與狀態管理
+        // 1. 常數、智慧色號字典、色系分組與狀態管理
         // ==========================================
         const STORAGE_KEYS = {
             GAS_URL: 'filament_gas_url',
             OPERATOR: 'filament_operator_name',
             LOCAL_DATA: 'filament_local_data',
-            BRAND_HISTORY: 'filament_brand_history'
+            BRAND_HISTORY: 'filament_brand_history',
+            GROUP_BY_COLOR: 'filament_group_by_color'
         };
 
         const MATERIALS = ['全部', 'PLA', 'PETG', 'ABS', 'ASA', 'TPU', '光固化樹脂', 'PA 尼龍', '其他'];
 
-        // 常用 3D 耗材快速色票
+        // 色系分組定義（同色不同品牌或同色異名如「橙色」「橘色」會自動歸在同一組）
+        const COLOR_FAMILIES = [
+            { id: 'black', label: '黑色系', hex: '#1e293b', order: 1 },
+            { id: 'white', label: '白色系', hex: '#f1f5f9', order: 2 },
+            { id: 'gray', label: '灰 / 銀色系', hex: '#94a3b8', order: 3 },
+            { id: 'red', label: '紅色系', hex: '#dc2626', order: 4 },
+            { id: 'pink', label: '粉 / 桃紅色系', hex: '#ec4899', order: 5 },
+            { id: 'orange', label: '橘 / 橙色系', hex: '#f97316', order: 6 },
+            { id: 'yellow', label: '黃 / 金色系', hex: '#eab308', order: 7 },
+            { id: 'brown', label: '棕 / 木色系', hex: '#9a6b47', order: 8 },
+            { id: 'green', label: '綠色系', hex: '#16a34a', order: 9 },
+            { id: 'blue', label: '藍 / 青色系', hex: '#2563eb', order: 10 },
+            { id: 'purple', label: '紫色系', hex: '#9333ea', order: 11 },
+            { id: 'multicolor', label: '漸變 / 彩色 / 多色系', hex: 'conic-gradient(from 0deg, #ef4444, #f97316, #eab308, #22c55e, #3b82f6, #a855f7, #ec4899, #ef4444)', order: 12 },
+            { id: 'other', label: '透明 / 其他色系', hex: '#cbd5e1', order: 13 }
+        ];
+
+        const COLOR_FAMILY_MAP = Object.fromEntries(COLOR_FAMILIES.map(f => [f.id, f]));
+
+        // 彩色 / 漸變耗材專屬漸層樣式
+        const SPECIAL_COLOR_PRESETS = {
+            'preset:rainbow': {
+                label: '彩虹漸變',
+                bg: 'conic-gradient(from 0deg, #ef4444, #f97316, #eab308, #22c55e, #3b82f6, #a855f7, #ec4899, #ef4444)'
+            },
+            'preset:candy': {
+                label: '糖果漸變',
+                bg: 'linear-gradient(135deg, #ff7eb3 0%, #ffd166 36%, #6ee7b7 70%, #a78bfa 100%)'
+            },
+            'preset:aurora': {
+                label: '極光星空',
+                bg: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 45%, #8b5cf6 78%, #ec4899 100%)'
+            },
+            'preset:sunset': {
+                label: '夕陽日落',
+                bg: 'linear-gradient(135deg, #f43f5e 0%, #f97316 52%, #facc15 100%)'
+            },
+            'preset:dual': {
+                label: '絲綢多色',
+                bg: 'linear-gradient(135deg, #ec4899 0%, #facc15 50%, #06b6d4 100%)'
+            }
+        };
+
+        // 常用 3D 耗材快速色票（含彩色漸變預設）
         const QUICK_SWATCHES = [
             { name: '黑', hex: '#1e293b' },
             { name: '白', hex: '#f8fafc' },
@@ -764,11 +817,21 @@
             { name: '藍', hex: '#2563eb' },
             { name: '紫', hex: '#9333ea' },
             { name: '金', hex: '#d4af37' },
-            { name: '銀', hex: '#cbd5e1' }
+            { name: '銀', hex: '#cbd5e1' },
+            { name: '糖果漸變', hex: 'preset:candy' },
+            { name: '彩虹漸變', hex: 'preset:rainbow' },
+            { name: '極光星空', hex: 'preset:aurora' },
+            { name: '夕陽日落', hex: 'preset:sunset' },
+            { name: '絲綢多色', hex: 'preset:dual' }
         ];
 
-        // 智慧色號辨識字典（依精確度由高到低排列，複合詞優先於單字）
+        // 智慧色號辨識字典（依精確度由高到低排列，彩色與複合詞優先於單字）
         const COLOR_KEYWORDS = [
+            { keys: ['糖果', '馬卡龍', '棉花糖', '獨角獸', 'candy', 'macaron', 'unicorn'], hex: 'preset:candy', exact: true },
+            { keys: ['極光', '星空', '銀河', '宇宙', '星雲', 'aurora', 'galaxy'], hex: 'preset:aurora', exact: true },
+            { keys: ['日落', '夕陽', '晚霞', '火焰漸變', 'sunset'], hex: 'preset:sunset', exact: true },
+            { keys: ['雙色', '三色', '多色', 'dual', 'tri-color', 'tricolor'], hex: 'preset:dual', exact: true },
+            { keys: ['彩虹', '炫彩', '幻彩', '七彩', '多彩', '彩色', '漸變', '漸層', 'rainbow', 'gradient', 'multicolor'], hex: 'preset:rainbow', exact: true },
             { keys: ['玫瑰金', 'rose gold'], hex: '#d4959a', exact: true },
             { keys: ['香檳金', 'champagne'], hex: '#e3cfa9', exact: true },
             { keys: ['古銅', '青銅', 'bronze'], hex: '#8c6239', exact: true },
@@ -823,7 +886,8 @@
             searchQuery: '',
             filterMaterial: '全部',
             filterStatus: 'all',
-            sortBy: 'weight-asc',
+            sortBy: 'color-family',
+            groupByColor: true,
             gasUrl: '',
             operatorName: '',
             cloudConnected: false,
@@ -834,7 +898,7 @@
         };
 
         // ==========================================
-        // 2. 工具函式與智慧色號演算法
+        // 2. 工具函式、智慧色號與色系分類演算法
         // ==========================================
         function getTodayStr() {
             const d = new Date();
@@ -889,11 +953,11 @@
         }
 
         function hexToRgb(hex) {
-            const clean = hex.replace('#', '');
+            const clean = String(hex || '#1e293b').replace('#', '');
             return {
-                r: parseInt(clean.substring(0, 2), 16),
-                g: parseInt(clean.substring(2, 4), 16),
-                b: parseInt(clean.substring(4, 6), 16)
+                r: parseInt(clean.substring(0, 2), 16) || 0,
+                g: parseInt(clean.substring(2, 4), 16) || 0,
+                b: parseInt(clean.substring(4, 6), 16) || 0
             };
         }
 
@@ -902,6 +966,23 @@
             return '#' + [clamp(r), clamp(g), clamp(b)]
                 .map(v => v.toString(16).padStart(2, '0'))
                 .join('');
+        }
+
+        function rgbToHsl(r, g, b) {
+            r /= 255; g /= 255; b /= 255;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            let h = 0, s = 0;
+            const l = (max + min) / 2;
+            if (max !== min) {
+                const d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                switch (max) {
+                    case r: h = ((g - b) / d + (g < b ? 6 : 0)) * 60; break;
+                    case g: h = ((b - r) / d + 2) * 60; break;
+                    case b: h = ((r - g) / d + 4) * 60; break;
+                }
+            }
+            return { h, s, l };
         }
 
         function adjustColorTone(hex, { lighten = 0, darken = 0, matte = false }) {
@@ -939,6 +1020,8 @@
             if (!matchedEntry) return null;
 
             let hex = matchedEntry.hex;
+            if (hex.startsWith('preset:')) return hex;
+
             const isLight = /淺|淡|粉嫩|柔和|light|pastel/.test(raw);
             const isDark = /深|暗|墨|濃|重|dark|deep/.test(raw);
             const isMatte = /啞光|消光|霧面|霧|matte/.test(raw);
@@ -952,6 +1035,64 @@
                 hex = adjustColorTone(hex, { matte: true });
             }
             return hex;
+        }
+
+        /**
+         * 取得色票圓點實際要顯示的 CSS background（支援單色 HEX 與彩色漸層預設）
+         */
+        function getSwatchBackground(colorHex, colorName = '') {
+            const rawHex = String(colorHex || '').trim();
+            if (SPECIAL_COLOR_PRESETS[rawHex]) {
+                return SPECIAL_COLOR_PRESETS[rawHex].bg;
+            }
+            // 若舊資料仍為預設黑色，但名稱包含漸變／糖果／彩虹等字樣，直接自動呈現彩色漸層
+            if (rawHex.toLowerCase() === '#1e293b' && colorName) {
+                const guessed = guessColorHex(colorName);
+                if (guessed && SPECIAL_COLOR_PRESETS[guessed]) {
+                    return SPECIAL_COLOR_PRESETS[guessed].bg;
+                }
+            }
+            return /^#[0-9a-fA-F]{6}$/.test(rawHex) ? rawHex : '#1e293b';
+        }
+
+        /**
+         * 依顏色名稱與色票自動歸類色系（例如「橙色」與「橘色」皆歸入「橘 / 橙色系」）
+         */
+        function getColorFamily(item) {
+            const name = String(item.colorName || '').trim().toLowerCase();
+            if (String(item.colorHex || '').startsWith('preset:') || /漸變|漸層|彩虹|炫彩|幻彩|七彩|多彩|彩色|糖果|馬卡龍|棉花糖|獨角獸|雙色|三色|多色|極光|星空|銀河|日落|夕陽|rainbow|gradient|candy|macaron|aurora|galaxy|multicolor/.test(name)) {
+                return COLOR_FAMILY_MAP.multicolor;
+            }
+
+            // 1. 優先依常見中文/英文顏色名稱判斷（精準區分同色異名）
+            if (/透明|自然色|本色|clear|transparent/.test(name)) return COLOR_FAMILY_MAP.other;
+            if (/仿木|原木|木紋|木色|胡桃|櫻桃木|巧克力|可可|咖啡|摩卡|拿鐵|焦糖|奶茶|沙土|沙漠|土黃|卡其|古銅|青銅|紅銅|銅|棕|褐|茶|wood|chocolate|cocoa|coffee|latte|sand|khaki|brown|bronze|copper/.test(name)) return COLOR_FAMILY_MAP.brown;
+            if (/桃紅|玫紅|洋紅|品紅|火龍果|櫻花|粉紅|珊瑚|鮭魚|粉|玫瑰|magenta|fuchsia|pink|sakura|coral|rose/.test(name)) return COLOR_FAMILY_MAP.pink;
+            if (/橘|橙|朱紅|番茄紅|orange|vermilion/.test(name)) return COLOR_FAMILY_MAP.orange;
+            if (/黃|金|檸檬|芥末|薑黃|香檳|yellow|gold|lemon|mustard/.test(name)) return COLOR_FAMILY_MAP.yellow;
+            if (/紅|赤|酒紅|棗紅|磚紅|陶土|red|maroon|wine|terracotta/.test(name)) return COLOR_FAMILY_MAP.red;
+            if (/綠|翠|抹茶|酪梨|薄荷|軍綠|橄欖|green|mint|olive|lime|matcha/.test(name)) return COLOR_FAMILY_MAP.green;
+            if (/藍|青|靛|天藍|海藍|藏青|蒂芬妮|松石|湖水|blue|cyan|teal|navy|sky|turquoise|tiffany/.test(name)) return COLOR_FAMILY_MAP.blue;
+            if (/紫|薰衣草|丁香|芋頭|香芋|purple|violet|lavender|lilac/.test(name)) return COLOR_FAMILY_MAP.purple;
+            if (/黑|炭|black/.test(name)) return COLOR_FAMILY_MAP.black;
+            if (/灰|銀|gray|grey|silver|charcoal|gunmetal/.test(name)) return COLOR_FAMILY_MAP.gray;
+            if (/白|象牙|骨白|米白|膚色|杏色|white|ivory|beige|bone/.test(name)) return COLOR_FAMILY_MAP.white;
+
+            // 2. 若名稱無法辨識，改依色票 HSL 色相與明度分類
+            const { r, g, b } = hexToRgb(item.colorHex);
+            const { h, s, l } = rgbToHsl(r, g, b);
+            if (s < 0.14) {
+                if (l < 0.24) return COLOR_FAMILY_MAP.black;
+                if (l > 0.84) return COLOR_FAMILY_MAP.white;
+                return COLOR_FAMILY_MAP.gray;
+            }
+            if (h < 15 || h >= 345) return l > 0.65 ? COLOR_FAMILY_MAP.pink : COLOR_FAMILY_MAP.red;
+            if (h < 42) return l < 0.42 ? COLOR_FAMILY_MAP.brown : COLOR_FAMILY_MAP.orange;
+            if (h < 70) return COLOR_FAMILY_MAP.yellow;
+            if (h < 165) return COLOR_FAMILY_MAP.green;
+            if (h < 255) return COLOR_FAMILY_MAP.blue;
+            if (h < 310) return COLOR_FAMILY_MAP.purple;
+            return COLOR_FAMILY_MAP.pink;
         }
 
         function findUncoloredFilaments() {
@@ -998,11 +1139,11 @@
 
             return {
                 id: raw.id || ('fil-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
-                brand: String(raw.brand || '未分類').trim(),
+                brand: String(raw.brand || '').trim() || '未分類',
                 material: String(raw.material || 'PLA').trim(),
                 colorName: String(raw.colorName || '未命名').trim(),
                 sku: String(raw.sku || '').trim().toUpperCase(),
-                colorHex: /^#[0-9a-fA-F]{6}$/.test(String(raw.colorHex || '')) ? String(raw.colorHex) : '#1e293b',
+                colorHex: (SPECIAL_COLOR_PRESETS[String(raw.colorHex || '')] || /^#[0-9a-fA-F]{6}$/.test(String(raw.colorHex || ''))) ? String(raw.colorHex) : '#1e293b',
                 totalWeight,
                 unopenedCount,
                 openedCount,
@@ -1107,14 +1248,26 @@
             const container = document.getElementById('quick-color-swatches');
             if (!container) return;
             container.innerHTML = QUICK_SWATCHES.map(sw => `
-                <button type="button" data-swatch-hex="${sw.hex}" title="${escapeHtml(sw.name)} (${sw.hex})" class="quick-swatch-btn w-5 h-5 rounded-full border border-slate-300 hover:scale-125 transition-transform shadow-sm" style="background-color: ${sw.hex}"></button>
+                <button type="button" data-swatch-hex="${sw.hex}" title="${escapeHtml(sw.name)}" class="quick-swatch-btn w-5 h-5 rounded-full border border-slate-300 hover:scale-125 transition-transform shadow-sm" style="background: ${getSwatchBackground(sw.hex)}"></button>
             `).join('');
         }
 
-        function applyColorToForm(hex, isAuto = false) {
-            const clean = String(hex || '#1e293b').toLowerCase();
-            document.getElementById('field-colorHex').value = clean;
-            document.getElementById('field-colorHexText').value = clean.toUpperCase();
+        function applyColorToForm(val, isAuto = false) {
+            const raw = String(val || '#1e293b').trim();
+            const isPreset = Boolean(SPECIAL_COLOR_PRESETS[raw]);
+            const normalized = isPreset ? raw : raw.toLowerCase();
+
+            document.getElementById('field-colorValue').value = normalized;
+            const preview = document.getElementById('field-colorPreview');
+            if (preview) preview.style.background = getSwatchBackground(normalized);
+
+            if (isPreset) {
+                document.getElementById('field-colorHexText').value = SPECIAL_COLOR_PRESETS[normalized].label;
+            } else {
+                document.getElementById('field-colorHex').value = normalized;
+                document.getElementById('field-colorHexText').value = normalized.toUpperCase();
+            }
+
             const badge = document.getElementById('auto-color-badge');
             if (badge) {
                 badge.classList.toggle('hidden', !isAuto);
@@ -1505,10 +1658,11 @@
         async function loadSampleData() {
             const today = getTodayStr();
             const samples = [
+                { brand: '啟龐', material: 'PLA', colorName: '橙色', sku: 'NPLA008', colorHex: '#f97316', totalWeight: 1000, unopenedCount: 1, openedCount: 0, openedRemainingWeight: 0, lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 A1', purchaseDate: today, notes: '' },
+                { brand: 'Bambu', material: 'PLA', colorName: '橘色', sku: '', colorHex: '#f97316', totalWeight: 1000, unopenedCount: 1, openedCount: 0, openedRemainingWeight: 0, lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 A1', purchaseDate: today, notes: '' },
                 { brand: '啟龐', material: 'PLA', colorName: '消光黑', sku: 'NPLA002', colorHex: '#1e293b', totalWeight: 1000, unopenedCount: 2, openedCount: 1, openedRemainingWeight: 420, lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 A1', purchaseDate: today, notes: '噴頭 210°C / 熱床 60°C' },
                 { brand: 'R3D', material: 'PLA', colorName: '啞光 仿木色', sku: 'RPLA018', colorHex: '#b48a64', totalWeight: 1000, unopenedCount: 1, openedCount: 0, openedRemainingWeight: 0, lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 A2', purchaseDate: today, notes: '' },
-                { brand: '啟龐', material: 'PETG', colorName: '透明藍', sku: 'NPETG09', colorHex: '#0284c7', totalWeight: 1000, unopenedCount: 0, openedCount: 1, openedRemainingWeight: 180, lowThreshold: 300, diameter: '1.75mm', location: 'AMS 插槽 2', purchaseDate: today, notes: '使用前建議烘乾 4 小時' },
-                { brand: 'Bambu Lab', material: 'PLA', colorName: '黃色', sku: 'NPLA005', colorHex: '#eab308', totalWeight: 1000, unopenedCount: 0, openedCount: 0, openedRemainingWeight: 0, lowThreshold: 500, diameter: '1.75mm', location: '防潮箱 B1', purchaseDate: today, notes: '噴頭 190-210°C / 熱床 50-70°C' }
+                { brand: '啟龐', material: 'PETG', colorName: '透明藍', sku: 'NPETG09', colorHex: '#0284c7', totalWeight: 1000, unopenedCount: 0, openedCount: 1, openedRemainingWeight: 180, lowThreshold: 300, diameter: '1.75mm', location: 'AMS 插槽 2', purchaseDate: today, notes: '使用前建議烘乾 4 小時' }
             ].map(normalizeFilament);
 
             state.filaments = samples;
@@ -1617,6 +1771,16 @@
             }).join('');
         }
 
+        function updateColorGroupButtonUI() {
+            const btn = document.getElementById('btn-toggle-color-group');
+            if (!btn) return;
+            if (state.groupByColor) {
+                btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition-colors bg-indigo-600 text-white border-indigo-600 shadow-sm shrink-0';
+            } else {
+                btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition-colors bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 shrink-0';
+            }
+        }
+
         function getFilteredFilaments() {
             const q = state.searchQuery.trim().toLowerCase();
             let list = state.filaments.filter(item => {
@@ -1630,13 +1794,22 @@
                 if (state.filterStatus === 'has-opened' && item.openedCount <= 0) return false;
 
                 if (q) {
-                    const hay = `${item.brand} ${item.material} ${item.colorName} ${item.sku} ${item.location} ${item.purchaseDate} ${item.notes} ${item.diameter}`.toLowerCase();
+                    const familyLabel = getColorFamily(item).label;
+                    const hay = `${item.brand} ${item.material} ${item.colorName} ${familyLabel} ${item.sku} ${item.location} ${item.purchaseDate} ${item.notes} ${item.diameter}`.toLowerCase();
                     if (!hay.includes(q)) return false;
                 }
                 return true;
             });
 
             list.sort((a, b) => {
+                if (state.sortBy === 'color-family') {
+                    const fa = getColorFamily(a).order;
+                    const fb = getColorFamily(b).order;
+                    if (fa !== fb) return fa - fb;
+                    const brandCmp = a.brand.localeCompare(b.brand, 'zh-Hant-TW');
+                    if (brandCmp !== 0) return brandCmp;
+                    return a.colorName.localeCompare(b.colorName, 'zh-Hant-TW');
+                }
                 if (state.sortBy === 'weight-asc') return a.remainingWeight - b.remainingWeight;
                 if (state.sortBy === 'weight-desc') return b.remainingWeight - a.remainingWeight;
                 if (state.sortBy === 'date-desc') return (b.purchaseDate || '').localeCompare(a.purchaseDate || '');
@@ -1667,8 +1840,104 @@
             });
         }
 
+        function renderFilamentCardHTML(item) {
+            const status = getFilamentStatus(item);
+            const statusBadge = status === 'empty'
+                ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-700">已用完</span>'
+                : status === 'low'
+                    ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800">低庫存 / 待補貨</span>'
+                    : '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700">充足</span>';
+
+            const openedMax = Math.max(item.totalWeight, item.openedCount * item.totalWeight, 1);
+            const pct = item.openedCount > 0
+                ? Math.min(100, Math.round((item.openedRemainingWeight / openedMax) * 100))
+                : (item.unopenedCount > 0 ? 100 : 0);
+
+            const barColor = status === 'empty' ? 'bg-rose-400' : status === 'low' ? 'bg-amber-400' : 'bg-indigo-500';
+
+            return `
+            <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-3.5">
+                <!-- 頂部：色票、名稱、狀態 -->
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-full spool-swatch shrink-0 border border-slate-200" style="background: ${escapeHtml(getSwatchBackground(item.colorHex, item.colorName))}"></div>
+                        <div class="min-w-0">
+                            <h3 class="text-base font-bold text-slate-900 truncate">${escapeHtml(item.colorName)}</h3>
+                            <div class="flex items-center flex-wrap gap-1.5 mt-0.5 text-xs text-slate-500">
+                                <span class="px-1.5 py-0.5 font-semibold rounded bg-indigo-50 text-indigo-700">${escapeHtml(item.material)}</span>
+                                <span>${escapeHtml(item.brand)}</span>
+                                <span>·</span>
+                                <span>${escapeHtml(item.diameter)}</span>
+                                ${item.sku ? `<span class="px-1.5 py-0.5 font-mono text-[11px] font-semibold rounded bg-slate-100 text-slate-600 border border-slate-200/80">SKU: ${escapeHtml(item.sku)}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="shrink-0">${statusBadge}</div>
+                </div>
+
+                <!-- 捲數狀態卡 -->
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-100 flex items-center justify-between">
+                        <span class="text-xs font-medium text-emerald-800">全新未拆</span>
+                        <span class="text-sm font-bold text-emerald-700">${item.unopenedCount} <span class="text-[11px] font-medium">捲</span></span>
+                    </div>
+                    <div class="px-3 py-2 rounded-xl bg-sky-50/80 border border-sky-100 flex items-center justify-between">
+                        <span class="text-xs font-medium text-sky-800">已拆用</span>
+                        <span class="text-sm font-bold text-sky-700">${item.openedCount} <span class="text-[11px] font-medium">捲</span></span>
+                    </div>
+                </div>
+
+                <!-- 重量與進度條 -->
+                <div class="space-y-1.5">
+                    <div class="flex items-baseline justify-between text-xs">
+                        <span class="text-slate-500">已拆用剩餘：<strong class="text-slate-800">${formatNumber(item.openedRemainingWeight)}g</strong></span>
+                        <span class="font-bold text-indigo-700">總剩餘 ${formatNumber(item.remainingWeight)}g (${(item.remainingWeight / 1000).toFixed(2)}kg)</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full ${barColor} rounded-full transition-all" style="width: ${pct}%"></div>
+                    </div>
+                </div>
+
+                <!-- 位置、日期與備註 -->
+                <div class="flex items-center justify-between text-xs text-slate-500 pt-0.5">
+                    <span class="inline-flex items-center gap-1 truncate max-w-[55%]">
+                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                        <span class="truncate">${escapeHtml(item.location)}</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1 shrink-0">
+                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                        <span>新進：${escapeHtml(item.purchaseDate)}</span>
+                    </span>
+                </div>
+                ${item.notes ? `<p class="text-xs text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-lg truncate" title="${escapeHtml(item.notes)}">${escapeHtml(item.notes)}</p>` : ''}
+
+                <!-- 底部動作按鈕 -->
+                <div class="pt-1 space-y-2">
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" data-action="deduct" data-id="${escapeHtml(item.id)}" class="card-action-btn inline-flex items-center justify-center gap-1 py-2 px-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors">
+                            <i data-lucide="minus-circle" class="w-3.5 h-3.5"></i>
+                            <span>扣重</span>
+                        </button>
+                        <button type="button" data-action="unopen" data-id="${escapeHtml(item.id)}" ${item.unopenedCount <= 0 ? 'disabled' : ''} class="card-action-btn inline-flex items-center justify-center gap-1 py-2 px-2 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 disabled:opacity-40 disabled:cursor-not-allowed border border-sky-200 rounded-xl transition-colors">
+                            <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
+                            <span>拆封新捲</span>
+                        </button>
+                        <button type="button" data-action="restock" data-id="${escapeHtml(item.id)}" class="card-action-btn inline-flex items-center justify-center gap-1 py-2 px-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors">
+                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                            <span>進貨 (+捲)</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-end gap-3 text-xs text-slate-400">
+                        <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}" class="card-action-btn hover:text-indigo-600 font-medium transition-colors">編輯</button>
+                        <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}" class="card-action-btn hover:text-rose-600 font-medium transition-colors">刪除</button>
+                    </div>
+                </div>
+            </article>`;
+        }
+
         function renderInventory() {
             updateKpiActiveStyles();
+            updateColorGroupButtonUI();
             const grid = document.getElementById('inventory-card-grid');
             const emptyState = document.getElementById('empty-state');
             const noMatchState = document.getElementById('no-match-state');
@@ -1689,100 +1958,54 @@
             }
             noMatchState.classList.add('hidden');
 
-            grid.innerHTML = list.map(item => {
-                const status = getFilamentStatus(item);
-                const statusBadge = status === 'empty'
-                    ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-700">已用完</span>'
-                    : status === 'low'
-                        ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800">低庫存 / 待補貨</span>'
-                        : '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700">充足</span>';
+            if (!state.groupByColor) {
+                grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
+                grid.innerHTML = list.map(renderFilamentCardHTML).join('');
+                if (window.lucide) lucide.createIcons();
+                return;
+            }
 
-                const openedMax = Math.max(item.totalWeight, item.openedCount * item.totalWeight, 1);
-                const pct = item.openedCount > 0
-                    ? Math.min(100, Math.round((item.openedRemainingWeight / openedMax) * 100))
-                    : (item.unopenedCount > 0 ? 100 : 0);
+            // 依色系分組模式：把同色不同品牌排在同一區塊並顯示色系總計
+            const groupMap = new Map();
+            list.forEach(item => {
+                const family = getColorFamily(item);
+                if (!groupMap.has(family.id)) {
+                    groupMap.set(family.id, { family, items: [] });
+                }
+                groupMap.get(family.id).items.push(item);
+            });
 
-                const barColor = status === 'empty' ? 'bg-rose-400' : status === 'low' ? 'bg-amber-400' : 'bg-indigo-500';
+            const groups = Array.from(groupMap.values()).sort((a, b) => a.family.order - b.family.order);
+
+            grid.className = 'space-y-6';
+            grid.innerHTML = groups.map(({ family, items }) => {
+                const sumUnopened = items.reduce((s, x) => s + x.unopenedCount, 0);
+                const sumOpened = items.reduce((s, x) => s + x.openedCount, 0);
+                const sumWeight = items.reduce((s, x) => s + x.remainingWeight, 0);
+                const uniqueBrands = Array.from(new Set(items.map(x => x.brand))).join('、');
 
                 return `
-                <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-3.5">
-                    <!-- 頂部：色票、名稱、狀態 -->
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-11 h-11 rounded-full spool-swatch shrink-0 border border-slate-200" style="background-color: ${escapeHtml(item.colorHex)}"></div>
-                            <div class="min-w-0">
-                                <h3 class="text-base font-bold text-slate-900 truncate">${escapeHtml(item.colorName)}</h3>
-                                <div class="flex items-center flex-wrap gap-1.5 mt-0.5 text-xs text-slate-500">
-                                    <span class="px-1.5 py-0.5 font-semibold rounded bg-indigo-50 text-indigo-700">${escapeHtml(item.material)}</span>
-                                    <span>${escapeHtml(item.brand)}</span>
-                                    <span>·</span>
-                                    <span>${escapeHtml(item.diameter)}</span>
-                                    ${item.sku ? `<span class="px-1.5 py-0.5 font-mono text-[11px] font-semibold rounded bg-slate-100 text-slate-600 border border-slate-200/80">SKU: ${escapeHtml(item.sku)}</span>` : ''}
-                                </div>
-                            </div>
+                <div class="space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 bg-white rounded-2xl border border-slate-200/90 shadow-sm">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-4 h-4 rounded-full spool-swatch border border-slate-300 shrink-0" style="background: ${family.hex}"></span>
+                            <h3 class="text-sm font-bold text-slate-900 shrink-0">${escapeHtml(family.label)}</h3>
+                            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-600 shrink-0">${items.length} 項</span>
+                            <span class="hidden md:inline text-xs text-slate-400 truncate">品牌：${escapeHtml(uniqueBrands)}</span>
                         </div>
-                        <div class="shrink-0">${statusBadge}</div>
-                    </div>
-
-                    <!-- 捲數狀態卡 -->
-                    <div class="grid grid-cols-2 gap-2">
-                        <div class="px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-100 flex items-center justify-between">
-                            <span class="text-xs font-medium text-emerald-800">全新未拆</span>
-                            <span class="text-sm font-bold text-emerald-700">${item.unopenedCount} <span class="text-[11px] font-medium">捲</span></span>
-                        </div>
-                        <div class="px-3 py-2 rounded-xl bg-sky-50/80 border border-sky-100 flex items-center justify-between">
-                            <span class="text-xs font-medium text-sky-800">已拆用</span>
-                            <span class="text-sm font-bold text-sky-700">${item.openedCount} <span class="text-[11px] font-medium">捲</span></span>
+                        <div class="flex items-center flex-wrap gap-2 text-xs">
+                            <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 font-semibold">全新 ${sumUnopened} 捲</span>
+                            <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 font-semibold">已拆 ${sumOpened} 捲</span>
+                            <span class="font-bold text-indigo-700">共 ${(sumWeight / 1000).toFixed(2)} kg</span>
                         </div>
                     </div>
-
-                    <!-- 重量與進度條 -->
-                    <div class="space-y-1.5">
-                        <div class="flex items-baseline justify-between text-xs">
-                            <span class="text-slate-500">已拆用剩餘：<strong class="text-slate-800">${formatNumber(item.openedRemainingWeight)}g</strong></span>
-                            <span class="font-bold text-indigo-700">總剩餘 ${formatNumber(item.remainingWeight)}g (${(item.remainingWeight / 1000).toFixed(2)}kg)</span>
-                        </div>
-                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                            <div class="h-full ${barColor} rounded-full transition-all" style="width: ${pct}%"></div>
-                        </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${items.map(renderFilamentCardHTML).join('')}
                     </div>
-
-                    <!-- 位置、日期與備註 -->
-                    <div class="flex items-center justify-between text-xs text-slate-500 pt-0.5">
-                        <span class="inline-flex items-center gap-1 truncate max-w-[55%]">
-                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                            <span class="truncate">${escapeHtml(item.location)}</span>
-                        </span>
-                        <span class="inline-flex items-center gap-1 shrink-0">
-                            <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                            <span>新進：${escapeHtml(item.purchaseDate)}</span>
-                        </span>
-                    </div>
-                    ${item.notes ? `<p class="text-xs text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-lg truncate" title="${escapeHtml(item.notes)}">${escapeHtml(item.notes)}</p>` : ''}
-
-                    <!-- 底部動作按鈕 -->
-                    <div class="pt-1 space-y-2">
-                        <div class="grid grid-cols-3 gap-1.5">
-                            <button type="button" data-action="deduct" data-id="${escapeHtml(item.id)}" class="card-action-btn inline-flex items-center justify-center gap-1 py-2 px-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors">
-                                <i data-lucide="minus-circle" class="w-3.5 h-3.5"></i>
-                                <span>扣重</span>
-                            </button>
-                            <button type="button" data-action="unopen" data-id="${escapeHtml(item.id)}" ${item.unopenedCount <= 0 ? 'disabled' : ''} class="card-action-btn inline-flex items-center justify-center gap-1 py-2 px-2 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 disabled:opacity-40 disabled:cursor-not-allowed border border-sky-200 rounded-xl transition-colors">
-                                <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
-                                <span>拆封新捲</span>
-                            </button>
-                            <button type="button" data-action="restock" data-id="${escapeHtml(item.id)}" class="card-action-btn inline-flex items-center justify-center gap-1 py-2 px-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors">
-                                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
-                                <span>進貨 (+捲)</span>
-                            </button>
-                        </div>
-                        <div class="flex items-center justify-end gap-3 text-xs text-slate-400">
-                            <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}" class="card-action-btn hover:text-indigo-600 font-medium transition-colors">編輯</button>
-                            <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}" class="card-action-btn hover:text-rose-600 font-medium transition-colors">刪除</button>
-                        </div>
-                    </div>
-                </article>`;
+                </div>`;
             }).join('');
+
+            if (window.lucide) lucide.createIcons();
         }
 
         function renderRestockTab() {
@@ -1809,7 +2032,7 @@
                 return `
                 <div class="bg-white rounded-2xl border ${isEmpty ? 'border-rose-200' : 'border-amber-200'} p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-10 h-10 rounded-full spool-swatch shrink-0 border border-slate-200" style="background-color: ${escapeHtml(item.colorHex)}"></div>
+                        <div class="w-10 h-10 rounded-full spool-swatch shrink-0 border border-slate-200" style="background: ${escapeHtml(getSwatchBackground(item.colorHex, item.colorName))}"></div>
                         <div class="min-w-0">
                             <div class="flex items-center gap-2">
                                 <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.colorName)}</span>
@@ -1894,7 +2117,7 @@
                 document.getElementById('field-colorName').value = item.colorName;
                 applyColorToForm(item.colorHex, false);
                 document.getElementById('field-material').value = item.material;
-                document.getElementById('field-brand').value = item.brand;
+                document.getElementById('field-brand').value = item.brand === '未分類' ? '' : item.brand;
                 document.getElementById('field-sku').value = item.sku || '';
                 document.getElementById('field-diameter').value = item.diameter;
                 document.getElementById('field-location').value = item.location === '未指定' ? '' : item.location;
@@ -1936,7 +2159,7 @@
             }
             document.getElementById('form-deduct').reset();
             document.getElementById('deduct-id').value = item.id;
-            document.getElementById('deduct-swatch').style.backgroundColor = item.colorHex;
+            document.getElementById('deduct-swatch').style.background = getSwatchBackground(item.colorHex, item.colorName);
             document.getElementById('deduct-title').textContent = `${item.colorName} · ${item.brand} ${item.material}`;
             document.getElementById('deduct-current').textContent = `全新 ${item.unopenedCount} 捲 / 已拆 ${item.openedCount} 捲（已拆剩餘 ${formatNumber(item.openedRemainingWeight)}g）`;
 
@@ -1956,7 +2179,7 @@
             if (!item) return;
             document.getElementById('form-restock-in').reset();
             document.getElementById('restock-in-id').value = item.id;
-            document.getElementById('restock-in-swatch').style.backgroundColor = item.colorHex;
+            document.getElementById('restock-in-swatch').style.background = getSwatchBackground(item.colorHex, item.colorName);
             document.getElementById('restock-in-title').textContent = `${item.colorName} · ${item.brand} ${item.material}`;
             document.getElementById('restock-in-current').textContent = `目前全新 ${item.unopenedCount} 捲 / 總剩餘 ${formatNumber(item.remainingWeight)}g`;
             document.getElementById('restock-in-count').value = 1;
@@ -2024,9 +2247,9 @@
                 showToast('目前沒有可匯出的資料', 'info');
                 return;
             }
-            const headers = ['品牌', '材質', '顏色名稱', 'SKU 料號', '線徑', '單捲重量(g)', '全新未拆(捲)', '已拆用(捲)', '已拆剩餘(g)', '總剩餘(g)', '警戒值(g)', '存放位置', '新進日期', '備註'];
+            const headers = ['品牌', '材質', '顏色名稱', '色系', 'SKU 料號', '線徑', '單捲重量(g)', '全新未拆(捲)', '已拆用(捲)', '已拆剩餘(g)', '總剩餘(g)', '警戒值(g)', '存放位置', '新進日期', '備註'];
             const rows = state.filaments.map(f => [
-                f.brand, f.material, f.colorName, f.sku, f.diameter, f.totalWeight,
+                f.brand, f.material, f.colorName, getColorFamily(f).label, f.sku, f.diameter, f.totalWeight,
                 f.unopenedCount, f.openedCount, f.openedRemainingWeight,
                 f.remainingWeight, f.lowThreshold, f.location, f.purchaseDate, f.notes
             ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
@@ -2131,6 +2354,15 @@
             document.getElementById('btn-banner-restock')?.addEventListener('click', () => switchTab('restock'));
             document.getElementById('btn-copy-shopping-list')?.addEventListener('click', copyShoppingList);
 
+            // 切換「依色系分組」檢視
+            document.getElementById('btn-toggle-color-group')?.addEventListener('click', () => {
+                state.groupByColor = !state.groupByColor;
+                try {
+                    localStorage.setItem(STORAGE_KEYS.GROUP_BY_COLOR, state.groupByColor ? '1' : '0');
+                } catch (e) {}
+                renderInventory();
+            });
+
             // 點擊頂部 4 張統計卡片直接篩選對應耗材明細（再點一次可取消篩選）
             const applyKpiFilter = (targetStatus) => {
                 switchTab('inventory');
@@ -2217,7 +2449,8 @@
                 if (guessed) {
                     state.isColorManuallyPicked = false;
                     applyColorToForm(guessed, true);
-                    showToast(`已依「${colorNameInput.value}」自動辨識色號 ${guessed.toUpperCase()}`);
+                    const displayLabel = SPECIAL_COLOR_PRESETS[guessed] ? SPECIAL_COLOR_PRESETS[guessed].label : guessed.toUpperCase();
+                    showToast(`已依「${colorNameInput.value}」自動辨識色票：${displayLabel}`);
                 } else {
                     showToast('找不到相符的顏色關鍵字，請點選下方常用色票或自行挑選', 'info');
                 }
@@ -2230,8 +2463,7 @@
             hexText?.addEventListener('input', () => {
                 if (/^#[0-9a-fA-F]{6}$/.test(hexText.value)) {
                     state.isColorManuallyPicked = true;
-                    hexPicker.value = hexText.value;
-                    document.getElementById('auto-color-badge')?.classList.add('hidden');
+                    applyColorToForm(hexText.value, false);
                 }
             });
             document.getElementById('quick-color-swatches')?.addEventListener('click', (e) => {
@@ -2313,7 +2545,7 @@
                 await upsertFilament({
                     id,
                     colorName: document.getElementById('field-colorName').value,
-                    colorHex: document.getElementById('field-colorHex').value,
+                    colorHex: document.getElementById('field-colorValue').value || document.getElementById('field-colorHex').value,
                     material: document.getElementById('field-material').value,
                     brand: document.getElementById('field-brand').value,
                     sku: document.getElementById('field-sku').value,
@@ -2426,6 +2658,13 @@
             const params = new URLSearchParams(window.location.search);
             const urlApi = params.get('api');
             state.operatorName = localStorage.getItem(STORAGE_KEYS.OPERATOR) || '';
+
+            try {
+                const savedGroup = localStorage.getItem(STORAGE_KEYS.GROUP_BY_COLOR);
+                if (savedGroup !== null) {
+                    state.groupByColor = savedGroup === '1';
+                }
+            } catch (e) {}
 
             if (urlApi && urlApi.startsWith('http')) {
                 state.gasUrl = urlApi;
