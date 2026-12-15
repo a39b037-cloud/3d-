@@ -260,14 +260,14 @@
 
                     <div class="flex flex-wrap items-center gap-2">
                         <select id="filter-status" class="flex-1 sm:flex-none text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                            <option value="all">全部狀態（不含封存）</option>
+                            <option value="all">全部狀態</option>
                             <option value="ok">庫存充足</option>
                             <option value="low">低庫存</option>
                             <option value="empty">已用完</option>
                             <option value="alert">低庫存 / 已用完</option>
                             <option value="has-unopened">有未拆庫存</option>
                             <option value="has-opened">已拆用中</option>
-                            <option id="option-filter-discontinued" value="discontinued">不再補貨（封存）</option>
+                            <option id="option-filter-discontinued" value="discontinued">不再補貨</option>
                         </select>
                         <select id="sort-select" class="flex-1 sm:flex-none text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                             <option value="color-family">依色系排列</option>
@@ -509,11 +509,11 @@
                     <textarea id="field-notes" rows="2" placeholder="例如：噴頭 210°C / 熱床 60°C，使用前建議烘乾" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
                 </div>
 
-                <!-- 不再補貨（封存）選項 -->
+                <!-- 不再補貨選項 -->
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
                     <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
                         <input id="field-discontinued" type="checkbox" class="w-4 h-4 rounded text-slate-600 border-slate-300 focus:ring-slate-500">
-                        <span>不再補貨（封存此品項：不觸發低庫存警示，也不列入待補貨清單）</span>
+                        <span>不再補貨（仍顯示於主畫面，但不觸發低庫存警示，也不列入待補貨清單）</span>
                     </label>
                 </div>
 
@@ -1605,13 +1605,13 @@
             const label = `${target.brand} ${target.material} - ${target.colorName}`;
             const actionName = target.discontinued ? '不再補貨' : '恢復補貨';
             const detail = target.discontinued
-                ? '已封存，不再觸發低庫存警示與待補貨清單'
-                : '已恢復正常庫存追蹤';
+                ? '設為不再補貨，不再觸發低庫存警示與待補貨清單'
+                : '已恢復正常補貨追蹤';
             pushLog(label, target.id, actionName, 0, detail);
             saveLocalCache();
             renderAll();
             await syncToCloud();
-            showToast(target.discontinued ? `已將「${target.colorName}」設為不再補貨（封存）` : `已將「${target.colorName}」恢復補貨追蹤`);
+            showToast(target.discontinued ? `已將「${target.colorName}」設為不再補貨` : `已將「${target.colorName}」恢復補貨追蹤`);
         }
 
         async function unopenOneSpool(id) {
@@ -1768,8 +1768,8 @@
             const discontinuedOpt = document.getElementById('option-filter-discontinued');
             if (discontinuedOpt) {
                 discontinuedOpt.textContent = discontinuedCount > 0
-                    ? `不再補貨（封存：${discontinuedCount} 項）`
-                    : '不再補貨（封存）';
+                    ? `不再補貨（${discontinuedCount} 項）`
+                    : '不再補貨';
             }
 
             const alertTotal = lowCount + emptyCount;
@@ -1824,17 +1824,13 @@
             let list = state.filaments.filter(item => {
                 if (state.filterMaterial !== '全部' && item.material !== state.filterMaterial) return false;
                 const st = getFilamentStatus(item);
-                if (state.filterStatus === 'discontinued') {
-                    if (st !== 'discontinued') return false;
-                } else {
-                    if (st === 'discontinued') return false;
-                    if (state.filterStatus === 'ok' && st !== 'ok') return false;
-                    if (state.filterStatus === 'low' && st !== 'low') return false;
-                    if (state.filterStatus === 'empty' && st !== 'empty') return false;
-                    if (state.filterStatus === 'alert' && st !== 'low' && st !== 'empty') return false;
-                    if (state.filterStatus === 'has-unopened' && item.unopenedCount <= 0) return false;
-                    if (state.filterStatus === 'has-opened' && item.openedCount <= 0) return false;
-                }
+                if (state.filterStatus === 'ok' && st !== 'ok') return false;
+                if (state.filterStatus === 'low' && st !== 'low') return false;
+                if (state.filterStatus === 'empty' && st !== 'empty') return false;
+                if (state.filterStatus === 'alert' && st !== 'low' && st !== 'empty') return false;
+                if (state.filterStatus === 'discontinued' && st !== 'discontinued') return false;
+                if (state.filterStatus === 'has-unopened' && item.unopenedCount <= 0) return false;
+                if (state.filterStatus === 'has-opened' && item.openedCount <= 0) return false;
 
                 if (q) {
                     const familyLabel = getColorFamily(item).label;
