@@ -260,13 +260,14 @@
 
                     <div class="flex flex-wrap items-center gap-2">
                         <select id="filter-status" class="flex-1 sm:flex-none text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                            <option value="all">全部狀態</option>
+                            <option value="all">全部狀態（不含封存）</option>
                             <option value="ok">庫存充足</option>
                             <option value="low">低庫存</option>
                             <option value="empty">已用完</option>
                             <option value="alert">低庫存 / 已用完</option>
                             <option value="has-unopened">有未拆庫存</option>
                             <option value="has-opened">已拆用中</option>
+                            <option id="option-filter-discontinued" value="discontinued">不再補貨（封存）</option>
                         </select>
                         <select id="sort-select" class="flex-1 sm:flex-none text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                             <option value="color-family">依色系排列</option>
@@ -506,6 +507,14 @@
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">備註（列印溫度、特性等）</label>
                     <textarea id="field-notes" rows="2" placeholder="例如：噴頭 210°C / 熱床 60°C，使用前建議烘乾" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+
+                <!-- 不再補貨（封存）選項 -->
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                        <input id="field-discontinued" type="checkbox" class="w-4 h-4 rounded text-slate-600 border-slate-300 focus:ring-slate-500">
+                        <span>不再補貨（封存此品項：不觸發低庫存警示，也不列入待補貨清單）</span>
+                    </label>
                 </div>
 
                 <!-- 新增時自動合併選項（僅新增模式顯示） -->
@@ -1154,11 +1163,13 @@
                 location: String(raw.location || '').trim() || '未指定',
                 purchaseDate: normalizeDateStr(raw.purchaseDate),
                 notes: String(raw.notes || '').trim(),
+                discontinued: raw.discontinued === true || String(raw.discontinued || '').toLowerCase() === 'true',
                 updatedAt: raw.updatedAt || new Date().toISOString()
             };
         }
 
         function getFilamentStatus(item) {
+            if (item.discontinued) return 'discontinued';
             const rem = Number(item.remainingWeight) || 0;
             const thresh = Number(item.lowThreshold !== undefined ? item.lowThreshold : 500);
             const unopened = Number(item.unopenedCount) || 0;
@@ -1489,9 +1500,9 @@
                 return;
             }
 
-            if (autoMerge) {
+            if (autoMerge && !filament.discontinued) {
                 const key = getFilamentKey(filament);
-                const existing = state.filaments.find(f => getFilamentKey(f) === key);
+                const existing = state.filaments.find(f => !f.discontinued && getFilamentKey(f) === key);
                 if (existing) {
                     const addedWeight = filament.remainingWeight;
                     existing.unopenedCount += filament.unopenedCount;
@@ -1583,6 +1594,24 @@
             renderAll();
             await syncToCloud();
             showToast(`已刪除 ${label}`);
+        }
+
+        async function toggleDiscontinued(id) {
+            const target = state.filaments.find(f => f.id === id);
+            if (!target) return;
+            target.discontinued = !target.discontinued;
+            target.updatedAt = new Date().toISOString();
+
+            const label = `${target.brand} ${target.material} - ${target.colorName}`;
+            const actionName = target.discontinued ? '不再補貨' : '恢復補貨';
+            const detail = target.discontinued
+                ? '已封存，不再觸發低庫存警示與待補貨清單'
+                : '已恢復正常庫存追蹤';
+            pushLog(label, target.id, actionName, 0, detail);
+            saveLocalCache();
+            renderAll();
+            await syncToCloud();
+            showToast(target.discontinued ? `已將「${target.colorName}」設為不再補貨（封存）` : `已將「${target.colorName}」恢復補貨追蹤`);
         }
 
         async function unopenOneSpool(id) {
@@ -1724,6 +1753,7 @@
             let totalWeightG = 0;
             let lowCount = 0;
             let emptyCount = 0;
+            let discontinuedCount = 0;
 
             state.filaments.forEach(item => {
                 totalUnopened += item.unopenedCount;
@@ -1732,7 +1762,15 @@
                 const st = getFilamentStatus(item);
                 if (st === 'low') lowCount++;
                 if (st === 'empty') emptyCount++;
+                if (st === 'discontinued') discontinuedCount++;
             });
+
+            const discontinuedOpt = document.getElementById('option-filter-discontinued');
+            if (discontinuedOpt) {
+                discontinuedOpt.textContent = discontinuedCount > 0
+                    ? `不再補貨（封存：${discontinuedCount} 項）`
+                    : '不再補貨（封存）';
+            }
 
             const alertTotal = lowCount + emptyCount;
             document.getElementById('kpi-unopened-spools').textContent = formatNumber(totalUnopened);
@@ -1786,12 +1824,17 @@
             let list = state.filaments.filter(item => {
                 if (state.filterMaterial !== '全部' && item.material !== state.filterMaterial) return false;
                 const st = getFilamentStatus(item);
-                if (state.filterStatus === 'ok' && st !== 'ok') return false;
-                if (state.filterStatus === 'low' && st !== 'low') return false;
-                if (state.filterStatus === 'empty' && st !== 'empty') return false;
-                if (state.filterStatus === 'alert' && st === 'ok') return false;
-                if (state.filterStatus === 'has-unopened' && item.unopenedCount <= 0) return false;
-                if (state.filterStatus === 'has-opened' && item.openedCount <= 0) return false;
+                if (state.filterStatus === 'discontinued') {
+                    if (st !== 'discontinued') return false;
+                } else {
+                    if (st === 'discontinued') return false;
+                    if (state.filterStatus === 'ok' && st !== 'ok') return false;
+                    if (state.filterStatus === 'low' && st !== 'low') return false;
+                    if (state.filterStatus === 'empty' && st !== 'empty') return false;
+                    if (state.filterStatus === 'alert' && st !== 'low' && st !== 'empty') return false;
+                    if (state.filterStatus === 'has-unopened' && item.unopenedCount <= 0) return false;
+                    if (state.filterStatus === 'has-opened' && item.openedCount <= 0) return false;
+                }
 
                 if (q) {
                     const familyLabel = getColorFamily(item).label;
@@ -1842,21 +1885,25 @@
 
         function renderFilamentCardHTML(item) {
             const status = getFilamentStatus(item);
-            const statusBadge = status === 'empty'
-                ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-700">已用完</span>'
-                : status === 'low'
-                    ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800">低庫存 / 待補貨</span>'
-                    : '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700">充足</span>';
+            const isDiscontinued = status === 'discontinued';
+            const statusBadge = isDiscontinued
+                ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-slate-200 text-slate-600">不再補貨</span>'
+                : status === 'empty'
+                    ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-700">已用完</span>'
+                    : status === 'low'
+                        ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800">低庫存 / 待補貨</span>'
+                        : '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700">充足</span>';
 
             const openedMax = Math.max(item.totalWeight, item.openedCount * item.totalWeight, 1);
             const pct = item.openedCount > 0
                 ? Math.min(100, Math.round((item.openedRemainingWeight / openedMax) * 100))
                 : (item.unopenedCount > 0 ? 100 : 0);
 
-            const barColor = status === 'empty' ? 'bg-rose-400' : status === 'low' ? 'bg-amber-400' : 'bg-indigo-500';
+            const barColor = isDiscontinued ? 'bg-slate-300' : status === 'empty' ? 'bg-rose-400' : status === 'low' ? 'bg-amber-400' : 'bg-indigo-500';
+            const cardBg = isDiscontinued ? 'bg-slate-50/80 border-slate-200/80 opacity-90' : 'bg-white border-slate-200';
 
             return `
-            <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-3.5">
+            <article class="${cardBg} rounded-2xl border p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-3.5">
                 <!-- 頂部：色票、名稱、狀態 -->
                 <div class="flex items-start justify-between gap-2">
                     <div class="flex items-center gap-3 min-w-0">
@@ -1928,6 +1975,7 @@
                         </button>
                     </div>
                     <div class="flex items-center justify-end gap-3 text-xs text-slate-400">
+                        <button type="button" data-action="toggle-discontinued" data-id="${escapeHtml(item.id)}" class="card-action-btn ${isDiscontinued ? 'text-emerald-600 hover:text-emerald-700' : 'hover:text-slate-700'} font-medium transition-colors">${isDiscontinued ? '恢復補貨' : '不再補貨'}</button>
                         <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}" class="card-action-btn hover:text-indigo-600 font-medium transition-colors">編輯</button>
                         <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}" class="card-action-btn hover:text-rose-600 font-medium transition-colors">刪除</button>
                     </div>
@@ -2012,7 +2060,10 @@
             const container = document.getElementById('restock-list-container');
             if (!container) return;
             const list = state.filaments
-                .filter(f => getFilamentStatus(f) !== 'ok')
+                .filter(f => {
+                    const st = getFilamentStatus(f);
+                    return st === 'low' || st === 'empty';
+                })
                 .sort((a, b) => a.remainingWeight - b.remainingWeight);
 
             if (list.length === 0) {
@@ -2128,11 +2179,13 @@
                 document.getElementById('field-openedRemainingWeight').value = item.openedRemainingWeight;
                 document.getElementById('field-lowThreshold').value = item.lowThreshold;
                 document.getElementById('field-notes').value = item.notes;
+                document.getElementById('field-discontinued').checked = Boolean(item.discontinued);
             } else {
                 title.textContent = '新增耗材';
                 autoMergeBox.classList.remove('hidden');
                 state.isColorManuallyPicked = false;
                 document.getElementById('field-autoMerge').checked = true;
+                document.getElementById('field-discontinued').checked = false;
                 document.getElementById('field-id').value = '';
                 document.getElementById('field-sku').value = '';
                 applyColorToForm('#1e293b', false);
@@ -2247,11 +2300,11 @@
                 showToast('目前沒有可匯出的資料', 'info');
                 return;
             }
-            const headers = ['品牌', '材質', '顏色名稱', '色系', 'SKU 料號', '線徑', '單捲重量(g)', '全新未拆(捲)', '已拆用(捲)', '已拆剩餘(g)', '總剩餘(g)', '警戒值(g)', '存放位置', '新進日期', '備註'];
+            const headers = ['品牌', '材質', '顏色名稱', '色系', 'SKU 料號', '線徑', '單捲重量(g)', '全新未拆(捲)', '已拆用(捲)', '已拆剩餘(g)', '總剩餘(g)', '警戒值(g)', '存放位置', '新進日期', '補貨狀態', '備註'];
             const rows = state.filaments.map(f => [
                 f.brand, f.material, f.colorName, getColorFamily(f).label, f.sku, f.diameter, f.totalWeight,
                 f.unopenedCount, f.openedCount, f.openedRemainingWeight,
-                f.remainingWeight, f.lowThreshold, f.location, f.purchaseDate, f.notes
+                f.remainingWeight, f.lowThreshold, f.location, f.purchaseDate, f.discontinued ? '不再補貨' : '正常', f.notes
             ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
 
             const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
@@ -2282,7 +2335,10 @@
         }
 
         async function copyShoppingList() {
-            const list = state.filaments.filter(f => getFilamentStatus(f) !== 'ok');
+            const list = state.filaments.filter(f => {
+                const st = getFilamentStatus(f);
+                return st === 'low' || st === 'empty';
+            });
             if (list.length === 0) {
                 showToast('目前沒有需要補貨的耗材！', 'info');
                 return;
@@ -2421,6 +2477,7 @@
                 if (action === 'deduct') openDeductModal(item);
                 else if (action === 'unopen') await unopenOneSpool(id);
                 else if (action === 'restock') openRestockInModal(item);
+                else if (action === 'toggle-discontinued') await toggleDiscontinued(id);
                 else if (action === 'edit') openFilamentModal(item);
                 else if (action === 'delete') openDeleteModal(item);
             };
@@ -2557,7 +2614,8 @@
                     openedCount: document.getElementById('field-openedCount').value,
                     openedRemainingWeight: document.getElementById('field-openedRemainingWeight').value,
                     lowThreshold: document.getElementById('field-lowThreshold').value,
-                    notes: document.getElementById('field-notes').value
+                    notes: document.getElementById('field-notes').value,
+                    discontinued: document.getElementById('field-discontinued').checked
                 }, Boolean(id), autoMerge);
                 closeAllModals();
             });
